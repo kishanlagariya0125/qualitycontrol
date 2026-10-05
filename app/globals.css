@@ -1,26 +1,154 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "../node_modules/shadcn/dist/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
+  
+  --color-primary: #5D87FF;
+  --color-primary-light: #ECF2FF;
+  --color-primary-dark: #4570EA;
+  --color-primary-foreground: #FFFFFF;
+
+  --color-secondary: #49BEFF;
+  --color-secondary-light: #E8F7FF;
+  --color-secondary-dark: #23afdb;
+  --color-secondary-foreground: #FFFFFF;
+
+  --color-success: #13DEB9;
+  --color-success-light: #E6FFFA;
+  --color-success-dark: #02b3a9;
+
+  --color-warning: #FFAE1F;
+  --color-warning-light: #FEF5E5;
+
+  --color-danger: #FA896B;
+  --color-danger-light: #FDEDE8;
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: #5D87FF;
+  --color-sidebar-primary-foreground: #FFFFFF;
+  --color-sidebar-accent: #ECF2FF;
+  --color-sidebar-accent-foreground: #5D87FF;
+  --color-sidebar-border: #EAEFF4;
+
+  --color-card: #FFFFFF;
+  --color-card-foreground: #2A3547;
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-border: #EAEFF4;
+  --color-input: #EAEFF4;
+  --color-ring: #5D87FF;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --background: #F4F7FB;
+  --foreground: #2A3547;
+  --card: #FFFFFF;
+  --card-foreground: #2A3547;
+  --popover: #FFFFFF;
+  --popover-foreground: #2A3547;
+  --primary: #5D87FF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #49BEFF;
+  --secondary-foreground: #FFFFFF;
+  --muted: #F8FAFC;
+  --muted-foreground: #5A6A85;
+  --accent: #ECF2FF;
+  --accent-foreground: #5D87FF;
+  --destructive: #FA896B;
+  --destructive-foreground: #FFFFFF;
+  --border: #EAEFF4;
+  --input: #EAEFF4;
+  --ring: #5D87FF;
+  --radius: 0.75rem;
+
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #2A3547;
+  --sidebar-primary: #5D87FF;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #ECF2FF;
+  --sidebar-accent-foreground: #5D87FF;
+  --sidebar-border: #EAEFF4;
+}
+
+.dark {
+  --background: #111C2D;
+  --foreground: #DFE5EF;
+  --card: #1C2536;
+  --card-foreground: #DFE5EF;
+  --popover: #1C2536;
+  --popover-foreground: #DFE5EF;
+  --primary: #5D87FF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #49BEFF;
+  --secondary-foreground: #FFFFFF;
+  --muted: #2A3547;
+  --muted-foreground: #7C8FAC;
+  --accent: #253662;
+  --accent-foreground: #5D87FF;
+  --destructive: #FA896B;
+  --border: #2A3547;
+  --input: #2A3547;
+  --ring: #5D87FF;
+
+  --sidebar: #1C2536;
+  --sidebar-foreground: #DFE5EF;
+  --sidebar-primary: #5D87FF;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #253662;
+  --sidebar-accent-foreground: #5D87FF;
+  --sidebar-border: #2A3547;
+}
+
+/* Modernize Card Shadow Utility */
+.modernize-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #EAEFF4;
+  box-shadow: 0 9px 17.5px rgba(0, 0, 0, 0.03), 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition: all 0.2s ease-in-out;
+}
+
+.modernize-card:hover {
+  box-shadow: 0 12px 24px -4px rgba(145, 158, 171, 0.12), 0 0 2px rgba(145, 158, 171, 0.2);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    background-color: #F4F7FB;
+    color: #2A3547;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Custom sleek scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F4F7FB;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #5D87FF;
 }

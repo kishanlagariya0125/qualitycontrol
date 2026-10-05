@@ -1,0 +1,297 @@
+// Type definitions for the QC Inspection System
+
+export interface User {
+  id: string;
+  email: string;
+  password_hash: string;
+  full_name: string;
+  role: 'ADMIN' | 'OFFICER' | 'VIEWER';
+  designation: string | null;
+  phone: string | null;
+  is_active: boolean;
+  last_login: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type StructureType =
+  | 'DAM' | 'CANAL' | 'BANDHARA' | 'CHECK_DAM' | 'CAUSEWAY'
+  | 'TIDAL_REGULATOR' | 'CANAL_CROSS_DRAINAGE' | 'SALINITY_CONTROL' | 'OTHER';
+
+export type SiteStatus = 'ACTIVE' | 'INACTIVE' | 'COMPLETED' | 'UNDER_OBSERVATION';
+
+export interface Site {
+  id: string;
+  site_code: string;
+  site_name: string;
+  structure_type: StructureType;
+  description: string | null;
+  village: string | null;
+  taluka: string | null;
+  district: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  address: string | null;
+  status: SiteStatus;
+  first_inspection_date: string | null;
+  last_inspection_date: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type VisitStatus = 'DRAFT' | 'COMPLETED' | 'REQUIRES_REINSPECTION';
+
+export interface SiteVisit {
+  id: string;
+  site_id: string;
+  visit_number: number;
+  visit_date: string;
+  visit_time: string | null;
+  officer_id: string | null;
+  purpose: string | null;
+  work_stage: string | null;
+  general_observation: string | null;
+  quality_observation: string | null;
+  recommendations: string | null;
+  next_inspection_date: string | null;
+  status: VisitStatus;
+  created_at: string;
+  updated_at: string;
+  // joined fields
+  officer_name?: string;
+  site_name?: string;
+  site_code?: string;
+  structure_type?: StructureType;
+}
+
+export type ChecklistResult = 'PASS' | 'FAIL' | 'NA' | 'OBSERVATION';
+
+export interface ChecklistTemplate {
+  id: string;
+  structure_type: StructureType;
+  item_name: string;
+  item_description: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InspectionChecklist {
+  id: string;
+  visit_id: string;
+  site_id: string;
+  template_item_id: string | null;
+  item_name: string;
+  result: ChecklistResult | null;
+  remarks: string | null;
+  photo_url: string | null;
+  reference_value: string | null;
+  observed_value: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InspectionObservation {
+  id: string;
+  visit_id: string;
+  site_id: string;
+  observation_type: string;
+  observation: string;
+  location_or_chainage: string | null;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PhotoCategory =
+  | 'BEFORE_WORK' | 'DURING_WORK' | 'COMPLETED_WORK'
+  | 'QUALITY_ISSUE' | 'MEASUREMENT' | 'STRUCTURE' | 'OTHER';
+
+export interface SitePhoto {
+  id: string;
+  site_id: string;
+  visit_id: string | null;
+  file_url: string;
+  file_name: string | null;
+  category: PhotoCategory;
+  description: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  captured_at: string | null;
+  created_at: string;
+}
+
+export interface Measurement {
+  id: string;
+  site_id: string;
+  visit_id: string | null;
+  parameter: string;
+  location_or_chainage: string | null;
+  reference_value: number | null;
+  observed_value: number | null;
+  unit: string;
+  remarks: string | null;
+  created_at: string;
+  updated_at: string;
+  // joined
+  visit_number?: number;
+  visit_date?: string;
+}
+
+export type TestType =
+  | 'CONCRETE_CUBE' | 'CEMENT' | 'STEEL' | 'AGGREGATE'
+  | 'SOIL' | 'COMPACTION' | 'BITUMEN' | 'OTHER';
+
+export type TestResult = 'PASS' | 'FAIL' | 'PENDING';
+
+export interface QualityTest {
+  id: string;
+  site_id: string;
+  visit_id: string | null;
+  sample_id: string | null;
+  material: string;
+  test_type: TestType;
+  sample_date: string | null;
+  test_date: string | null;
+  reference_value: string | null;
+  actual_result: string | null;
+  unit: string | null;
+  result: TestResult;
+  laboratory: string | null;
+  remarks: string | null;
+  report_file_url: string | null;
+  created_at: string;
+  updated_at: string;
+  // joined
+  visit_number?: number;
+  visit_date?: string;
+}
+
+export type IssueSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type IssueStatus = 'OPEN' | 'RECTIFICATION_REQUIRED' | 'REINSPECTION_REQUIRED' | 'VERIFIED' | 'CLOSED';
+
+export interface Issue {
+  id: string;
+  issue_code: string;
+  site_id: string;
+  visit_id: string | null;
+  title: string;
+  description: string | null;
+  category: string | null;
+  severity: IssueSeverity;
+  location_or_chainage: string | null;
+  reported_date: string;
+  recommended_action: string | null;
+  target_date: string | null;
+  status: IssueStatus;
+  resolution_notes: string | null;
+  resolved_date: string | null;
+  reported_by: string | null;
+  created_at: string;
+  updated_at: string;
+  // joined
+  reporter_name?: string;
+  site_name?: string;
+}
+
+export interface IssueUpdate {
+  id: string;
+  issue_id: string;
+  update_type: string;
+  description: string;
+  old_status: IssueStatus | null;
+  new_status: IssueStatus | null;
+  updated_by: string | null;
+  created_at: string;
+  // joined
+  updater_name?: string;
+}
+
+export type ReinspectionResult = 'RESOLVED' | 'NOT_RESOLVED' | 'PARTIALLY_RESOLVED';
+
+export interface Reinspection {
+  id: string;
+  issue_id: string;
+  site_id: string;
+  scheduled_date: string;
+  completed_date: string | null;
+  officer_id: string | null;
+  observation: string | null;
+  result: ReinspectionResult | null;
+  remarks: string | null;
+  created_at: string;
+  updated_at: string;
+  // joined
+  officer_name?: string;
+  issue_title?: string;
+}
+
+export interface Report {
+  id: string;
+  site_id: string;
+  visit_id: string | null;
+  report_type: string;
+  title: string;
+  description: string | null;
+  file_url: string | null;
+  generated_by: string | null;
+  generated_at: string;
+  created_at: string;
+  // joined
+  generator_name?: string;
+}
+
+export interface Document {
+  id: string;
+  site_id: string;
+  visit_id: string | null;
+  doc_type: string;
+  title: string;
+  description: string | null;
+  file_url: string;
+  file_name: string | null;
+  file_size: number | null;
+  uploaded_by: string | null;
+  created_at: string;
+}
+
+export interface Notification {
+  id: string;
+  user_id: string;
+  type: string;
+  title: string;
+  message: string | null;
+  link: string | null;
+  is_read: boolean;
+  created_at: string;
+}
+
+// Dashboard stats
+export interface DashboardStats {
+  totalSites: number;
+  todaysVisits: number;
+  upcomingVisits: number;
+  pendingInspections: number;
+  openIssues: number;
+  reinspectionsDue: number;
+  testsConducted: number;
+  totalReports: number;
+}
+
+// Timeline event
+export interface TimelineEvent {
+  id: string;
+  date: string;
+  type: 'visit' | 'issue' | 'reinspection' | 'test' | 'report' | 'observation' | 'created';
+  title: string;
+  description?: string;
+  status?: string;
+  link?: string;
+}
+
+export type ActionState = {
+  error?: string;
+  success?: boolean;
+};
