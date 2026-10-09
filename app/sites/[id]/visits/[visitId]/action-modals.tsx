@@ -115,10 +115,8 @@ export function ActionModals({
 
       {/* Add Observation Modal */}
       <Dialog open={obsOpen} onOpenChange={setObsOpen}>
-        <DialogTrigger>
-          <Button variant="outline" size="sm" className="text-xs">
-            <PlusCircle className="h-3.5 w-3.5 mr-1" /> Add Observation
-          </Button>
+        <DialogTrigger render={<Button variant="outline" size="sm" className="text-xs" />}>
+          <PlusCircle className="h-3.5 w-3.5 mr-1" /> Add Observation
         </DialogTrigger>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -160,10 +158,8 @@ export function ActionModals({
 
       {/* Add Measurement Modal */}
       <Dialog open={measOpen} onOpenChange={setMeasOpen}>
-        <DialogTrigger>
-          <Button variant="outline" size="sm" className="text-xs">
-            <Ruler className="h-3.5 w-3.5 mr-1" /> Add Measurement
-          </Button>
+        <DialogTrigger render={<Button variant="outline" size="sm" className="text-xs" />}>
+          <Ruler className="h-3.5 w-3.5 mr-1" /> Add Measurement
         </DialogTrigger>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -213,10 +209,8 @@ export function ActionModals({
 
       {/* Add Quality Test Modal */}
       <Dialog open={testOpen} onOpenChange={setTestOpen}>
-        <DialogTrigger>
-          <Button variant="outline" size="sm" className="text-xs">
-            <FileCheck2 className="h-3.5 w-3.5 mr-1" /> Add Quality Test
-          </Button>
+        <DialogTrigger render={<Button variant="outline" size="sm" className="text-xs" />}>
+          <FileCheck2 className="h-3.5 w-3.5 mr-1" /> Add Quality Test
         </DialogTrigger>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -278,10 +272,8 @@ export function ActionModals({
 
       {/* Upload Photo Modal */}
       <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
-        <DialogTrigger>
-          <Button variant="outline" size="sm" className="text-xs">
-            <Camera className="h-3.5 w-3.5 mr-1" /> Upload Photo
-          </Button>
+        <DialogTrigger render={<Button variant="outline" size="sm" className="text-xs" />}>
+          <Camera className="h-3.5 w-3.5 mr-1" /> Upload Photo
         </DialogTrigger>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -321,10 +313,8 @@ export function ActionModals({
 
       {/* Report Defect Issue Modal */}
       <Dialog open={issueOpen} onOpenChange={setIssueOpen}>
-        <DialogTrigger>
-          <Button variant="destructive" size="sm" className="text-xs">
-            <AlertTriangle className="h-3.5 w-3.5 mr-1" /> Report Defect
-          </Button>
+        <DialogTrigger render={<Button variant="destructive" size="sm" className="text-xs" />}>
+          <AlertTriangle className="h-3.5 w-3.5 mr-1" /> Report Defect
         </DialogTrigger>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
