@@ -284,8 +284,9 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
             ) : (
               <div className="grid grid-cols-3 gap-2">
                 {visitPhotos.map((p) => (
-                  <div key={p.id} className="rounded border overflow-hidden aspect-square bg-slate-100">
-                    <Image fill src={p.file_url} alt={p.description || 'Visit photo'} className="w-full h-full object-cover" sizes="(max-width: 768px) 33vw, 160px" />
+                  <div key={p.id} className="relative rounded border overflow-hidden aspect-square bg-slate-100">
+                    <Image fill src={p.file_url} unoptimized alt={p.description || 'Visit photo'} className="w-full h-full object-cover" sizes="(max-width: 768px) 33vw, 160px" />
+                    {p.original_url && <a href={p.original_url} target="_blank" rel="noreferrer" className="absolute bottom-1 left-1 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">Original</a>}
                   </div>
                 ))}
               </div>

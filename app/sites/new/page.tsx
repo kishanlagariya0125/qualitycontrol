@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ArrowLeft, ShieldCheck, MapPin } from 'lucide-react';
 import { structureTypes, siteStatuses } from '@/lib/validations';
 import { formatStructureType, formatSiteStatus } from '@/lib/format';
+import { LocationEditor } from '@/components/location/location-editor';
 
 export default function NewSitePage() {
   const [state, formAction, isPending] = useActionState(createSiteAction, null);
@@ -123,86 +124,8 @@ export default function NewSitePage() {
               <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                 <MapPin className="h-3.5 w-3.5 text-blue-600" /> Location & Geographic Details
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="village" className="text-xs font-medium text-slate-700">
-                    Village
-                  </Label>
-                  <Input
-                    id="village"
-                    name="village"
-                    placeholder="e.g. Jodiya"
-                    className="text-xs bg-slate-50 border-slate-300"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="taluka" className="text-xs font-medium text-slate-700">
-                    Taluka
-                  </Label>
-                  <Input
-                    id="taluka"
-                    name="taluka"
-                    placeholder="e.g. Jodiya"
-                    className="text-xs bg-slate-50 border-slate-300"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="district" className="text-xs font-medium text-slate-700">
-                    District
-                  </Label>
-                  <Input
-                    id="district"
-                    name="district"
-                    defaultValue="Jamnagar"
-                    className="text-xs bg-slate-50 border-slate-300"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="latitude" className="text-xs font-medium text-slate-700">
-                    Latitude (GPS)
-                  </Label>
-                  <Input
-                    id="latitude"
-                    name="latitude"
-                    type="number"
-                    step="0.000001"
-                    placeholder="22.684500"
-                    className="text-xs bg-slate-50 border-slate-300 font-mono"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="longitude" className="text-xs font-medium text-slate-700">
-                    Longitude (GPS)
-                  </Label>
-                  <Input
-                    id="longitude"
-                    name="longitude"
-                    type="number"
-                    step="0.000001"
-                    placeholder="70.321000"
-                    className="text-xs bg-slate-50 border-slate-300 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="address" className="text-xs font-medium text-slate-700">
-                  Full Site Address
-                </Label>
-                <Input
-                  id="address"
-                  name="address"
-                  placeholder="e.g. Near River Bridge, Village Jodiya, Taluka Jodiya, Dist. Jamnagar"
-                  className="text-xs bg-slate-50 border-slate-300"
-                />
-              </div>
+              <p className="text-[11px] text-slate-500">Search the site or use your device location. Review and correct the returned details before saving.</p>
+              <LocationEditor />
             </div>
 
             {/* Status */}
