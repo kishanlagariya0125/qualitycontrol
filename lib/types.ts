@@ -19,6 +19,7 @@ export type StructureType =
   | 'TIDAL_REGULATOR' | 'CANAL_CROSS_DRAINAGE' | 'SALINITY_CONTROL' | 'OTHER';
 
 export type SiteStatus = 'ACTIVE' | 'INACTIVE' | 'COMPLETED' | 'UNDER_OBSERVATION';
+export type LocationSource = 'MANUAL' | 'SEARCH' | 'CURRENT_LOCATION';
 
 export interface Site {
   id: string;
@@ -29,9 +30,13 @@ export interface Site {
   village: string | null;
   taluka: string | null;
   district: string | null;
+  state: string | null;
+  pincode: string | null;
   latitude: number | null;
   longitude: number | null;
   address: string | null;
+  location_source: LocationSource | null;
+  gps_accuracy_m: number | null;
   status: SiteStatus;
   first_inspection_date: string | null;
   last_inspection_date: string | null;
@@ -109,6 +114,8 @@ export type PhotoCategory =
   | 'BEFORE_WORK' | 'DURING_WORK' | 'COMPLETED_WORK'
   | 'QUALITY_ISSUE' | 'MEASUREMENT' | 'STRUCTURE' | 'OTHER';
 
+export type PhotoLocationSource = 'CURRENT_LOCATION' | 'SEARCH' | 'MAP_ADJUSTED' | 'UNAVAILABLE' | 'LEGACY';
+
 export interface SitePhoto {
   id: string;
   site_id: string;
@@ -121,6 +128,12 @@ export interface SitePhoto {
   longitude: number | null;
   captured_at: string | null;
   created_at: string;
+  accuracy_meters: number | null;
+  location_source: PhotoLocationSource;
+  captured_address: string | null;
+  original_object_key: string | null;
+  stamped_object_key: string | null;
+  original_url?: string | null;
 }
 
 export interface Measurement {

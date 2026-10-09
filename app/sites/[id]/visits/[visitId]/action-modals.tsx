@@ -16,20 +16,20 @@ import {
 import { addObservationAction } from '@/app/actions/visits';
 import { createMeasurementAction } from '@/app/actions/measurements';
 import { createTestAction } from '@/app/actions/tests';
-import { uploadPhotoAction } from '@/app/actions/photos';
 import { createIssueAction } from '@/app/actions/issues';
 import { generatePDFReport } from '@/lib/pdf-generator';
 import { recordReportAction } from '@/app/actions/reports';
-import { testTypes, photoCategories, issueSeverities } from '@/lib/validations';
-import { formatTestType, formatPhotoCategory, formatIssueSeverity } from '@/lib/format';
+import { testTypes, issueSeverities } from '@/lib/validations';
+import { formatTestType, formatIssueSeverity } from '@/lib/format';
 import { SiteVisit, InspectionChecklist, InspectionObservation, Measurement, QualityTest, Issue } from '@/lib/types';
 import { FileDown, PlusCircle, Camera, Ruler, FileCheck2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
+import { PhotoUploadForm } from '@/components/photos/photo-upload-form';
 
 interface ActionModalsProps {
   siteId: string;
   visitId: string;
-  visit: SiteVisit & { site_name: string; site_code: string; structure_type: string; village: string | null; taluka: string | null; district: string | null };
+  visit: SiteVisit & { site_name: string; site_code: string; structure_type: string; village: string | null; taluka: string | null; district: string | null; state: string | null; pincode: string | null; address: string | null };
   checklist: InspectionChecklist[];
   observations: InspectionObservation[];
   measurements: Measurement[];
@@ -67,6 +67,9 @@ export function ActionModals({
           village: visit.village,
           taluka: visit.taluka,
           district: visit.district,
+          state: visit.state,
+          pincode: visit.pincode,
+          address: visit.address,
           status: visit.status,
           first_inspection_date: visit.visit_date,
           last_inspection_date: visit.visit_date,
@@ -275,39 +278,16 @@ export function ActionModals({
         <DialogTrigger render={<Button variant="outline" size="sm" className="text-xs" />}>
           <Camera className="h-3.5 w-3.5 mr-1" /> Upload Photo
         </DialogTrigger>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="text-sm font-bold">Upload Site Photo</DialogTitle>
           </DialogHeader>
-          <form
-            action={async (fd) => {
-              const res = await uploadPhotoAction(siteId, visitId, null, fd);
-              if (res?.error) toast.error(res.error);
-              else { toast.success('Photo uploaded.'); setPhotoOpen(false); }
-            }}
-            className="space-y-3 text-xs"
-          >
-            <div className="space-y-1">
-              <Label htmlFor="file">Select Photo File *</Label>
-              <Input id="file" name="file" type="file" accept="image/*" required className="text-xs" />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="category">Category</Label>
-              <select id="category" name="category" className="w-full border rounded p-1.5 text-xs bg-slate-50">
-                {photoCategories.map((cat) => (
-                  <option key={cat} value={cat}>{formatPhotoCategory(cat)}</option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="description">Caption / Description</Label>
-              <Input id="description" name="description" placeholder="Description of work / defect..." className="text-xs" />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setPhotoOpen(false)}>Cancel</Button>
-              <Button type="submit" size="sm" className="bg-blue-700 text-white">Upload Image</Button>
-            </div>
-          </form>
+          <PhotoUploadForm
+            siteId={siteId}
+            visitId={visitId}
+            visit={{ site_name: visit.site_name, visit_number: visit.visit_number }}
+            onSuccess={() => setPhotoOpen(false)}
+          />
         </DialogContent>
       </Dialog>
 

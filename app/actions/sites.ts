@@ -19,9 +19,14 @@ export async function createSiteAction(_prevState: ActionState | null, formData:
     village: (formData.get('village') as string) || undefined,
     taluka: (formData.get('taluka') as string) || undefined,
     district: (formData.get('district') as string) || 'Jamnagar',
+    state: (formData.get('state') as string) || 'Gujarat',
+    pincode: (formData.get('pincode') as string) || undefined,
     latitude: formData.get('latitude') ? parseFloat(formData.get('latitude') as string) : null,
     longitude: formData.get('longitude') ? parseFloat(formData.get('longitude') as string) : null,
     address: (formData.get('address') as string) || undefined,
+    locationSource: (formData.get('locationSource') as 'MANUAL' | 'SEARCH' | 'CURRENT_LOCATION') || 'MANUAL',
+    gpsAccuracyM: formData.get('gpsAccuracyM') ? parseFloat(formData.get('gpsAccuracyM') as string) : null,
+    locationConfirmed: formData.get('locationConfirmed') === 'true',
     status: (formData.get('status') as SiteStatus) || 'ACTIVE',
   };
 
@@ -60,9 +65,14 @@ export async function updateSiteAction(siteId: string, _prevState: ActionState |
     village: (formData.get('village') as string) || undefined,
     taluka: (formData.get('taluka') as string) || undefined,
     district: (formData.get('district') as string) || 'Jamnagar',
+    state: (formData.get('state') as string) || undefined,
+    pincode: (formData.get('pincode') as string) || undefined,
     latitude: formData.get('latitude') ? parseFloat(formData.get('latitude') as string) : undefined,
     longitude: formData.get('longitude') ? parseFloat(formData.get('longitude') as string) : undefined,
     address: (formData.get('address') as string) || undefined,
+    locationSource: (formData.get('locationSource') as 'MANUAL' | 'SEARCH' | 'CURRENT_LOCATION') || undefined,
+    gpsAccuracyM: formData.get('gpsAccuracyM') ? parseFloat(formData.get('gpsAccuracyM') as string) : undefined,
+    locationConfirmed: formData.get('locationConfirmed') === 'true',
     status: (formData.get('status') as SiteStatus) || undefined,
   };
 
@@ -77,9 +87,13 @@ export async function updateSiteAction(siteId: string, _prevState: ActionState |
       village: data.village,
       taluka: data.taluka,
       district: data.district,
+      state: data.state,
+      pincode: data.pincode,
       latitude: data.latitude,
       longitude: data.longitude,
       address: data.address,
+      location_source: data.locationSource,
+      gps_accuracy_m: data.gpsAccuracyM,
       status: data.status,
     });
   } catch (error: unknown) {

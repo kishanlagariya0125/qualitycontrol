@@ -36,7 +36,10 @@ export async function getSites(options: SiteFilterOptions = {}) {
       s.site_code ILIKE $${paramIdx} OR 
       s.village ILIKE $${paramIdx} OR 
       s.taluka ILIKE $${paramIdx} OR 
-      s.district ILIKE $${paramIdx}
+      s.district ILIKE $${paramIdx} OR
+      s.state ILIKE $${paramIdx} OR
+      s.pincode ILIKE $${paramIdx} OR
+      s.address ILIKE $${paramIdx}
     )`;
     params.push(term);
     paramIdx++;
@@ -118,17 +121,22 @@ export async function createSite(data: {
   village?: string;
   taluka?: string;
   district?: string;
+  state?: string;
+  pincode?: string;
   latitude?: number | null;
   longitude?: number | null;
   address?: string;
+  locationSource?: 'MANUAL' | 'SEARCH' | 'CURRENT_LOCATION';
+  gpsAccuracyM?: number | null;
   status?: SiteStatus;
   userId: string;
 }) {
   const sql = `
     INSERT INTO sites (
       site_code, site_name, structure_type, description, village,
-      taluka, district, latitude, longitude, address, status, created_by
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      taluka, district, state, pincode, latitude, longitude, address,
+      location_source, gps_accuracy_m, status, created_by
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
     RETURNING *
   `;
   const params = [
@@ -139,9 +147,13 @@ export async function createSite(data: {
     data.village || null,
     data.taluka || null,
     data.district || 'Jamnagar',
+    data.state || 'Gujarat',
+    data.pincode || null,
     data.latitude ?? null,
     data.longitude ?? null,
     data.address || null,
+    data.locationSource || 'MANUAL',
+    data.gpsAccuracyM ?? null,
     data.status || 'ACTIVE',
     data.userId,
   ];
@@ -177,6 +189,14 @@ export async function updateSite(id: string, data: Partial<Site>) {
     fields.push(`district = $${paramIdx++}`);
     params.push(data.district);
   }
+  if (data.state !== undefined) {
+    fields.push(`state = $${paramIdx++}`);
+    params.push(data.state);
+  }
+  if (data.pincode !== undefined) {
+    fields.push(`pincode = $${paramIdx++}`);
+    params.push(data.pincode);
+  }
   if (data.latitude !== undefined) {
     fields.push(`latitude = $${paramIdx++}`);
     params.push(data.latitude);
@@ -188,6 +208,14 @@ export async function updateSite(id: string, data: Partial<Site>) {
   if (data.address !== undefined) {
     fields.push(`address = $${paramIdx++}`);
     params.push(data.address);
+  }
+  if (data.location_source !== undefined) {
+    fields.push(`location_source = $${paramIdx++}`);
+    params.push(data.location_source);
+  }
+  if (data.gps_accuracy_m !== undefined) {
+    fields.push(`gps_accuracy_m = $${paramIdx++}`);
+    params.push(data.gps_accuracy_m);
   }
   if (data.status !== undefined) {
     fields.push(`status = $${paramIdx++}`);

@@ -1,86 +1,172 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
-import fs from 'fs/promises';
-import path from 'path';
 import { requireRole } from '@/lib/auth';
-import { createPhoto, deletePhoto } from '@/lib/queries/photos';
-import { PhotoCategory } from '@/lib/types';
-import { ActionState } from '@/lib/types';
+import { createPhoto, deletePhoto, getPhotoForAccess, getPhotoUploadContext } from '@/lib/queries/photos';
+import { deleteR2Objects, putR2Object } from '@/lib/r2';
+import { createGeoStampedImage } from '@/lib/photo-stamp';
+import { ActionState, PhotoCategory, PhotoLocationSource } from '@/lib/types';
 import { photoCategories } from '@/lib/validations';
 import { isUuid } from '@/lib/format';
 
-function hasValidImageSignature(buffer: Buffer, mimeType: string): boolean {
-  if (mimeType === 'image/jpeg') {
-    return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+const photoLocationSources: PhotoLocationSource[] = ['CURRENT_LOCATION', 'SEARCH', 'MAP_ADJUSTED', 'UNAVAILABLE'];
+
+function detectImageType(buffer: Buffer): { mimeType: string; extension: string } | null {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return { mimeType: 'image/jpeg', extension: '.jpg' };
   }
-  if (mimeType === 'image/png') {
-    return buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  if (buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return { mimeType: 'image/png', extension: '.png' };
   }
-  if (mimeType === 'image/webp') {
-    return buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
+  if (buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') {
+    return { mimeType: 'image/webp', extension: '.webp' };
   }
-  return false;
+  return null;
+}
+
+function readText(formData: FormData, name: string, maxLength: number) {
+  const value = formData.get(name);
+  if (typeof value !== 'string') return undefined;
+  const normalized = value.trim();
+  return normalized ? normalized.slice(0, maxLength) : undefined;
+}
+
+function readCoordinate(formData: FormData, name: string) {
+  const value = readText(formData, name, 50);
+  if (!value) return null;
+  const parsed = Number.parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function readAccuracy(formData: FormData) {
+  const value = readCoordinate(formData, 'gpsAccuracyM');
+  return value !== null && value >= 0 && value <= 100000 ? value : null;
+}
+
+function safeFileName(fileName: string, extension: string) {
+  const cleaned = fileName.replace(/[^a-zA-Z0-9._ -]/g, '_').trim().slice(0, 180);
+  return cleaned || `inspection-photo${extension}`;
+}
+
+function getLocationSource(formData: FormData): PhotoLocationSource {
+  const value = readText(formData, 'locationSource', 30) as PhotoLocationSource | undefined;
+  return value && photoLocationSources.includes(value) ? value : 'UNAVAILABLE';
 }
 
 export async function uploadPhotoAction(siteId: string, visitId: string | undefined, _prevState: ActionState | null, formData: FormData): Promise<ActionState | never> {
-  await requireRole(['ADMIN', 'OFFICER']);
+  const user = await requireRole(['ADMIN', 'OFFICER']);
+  const file = formData.get('file');
+  const category = (readText(formData, 'category', 40) || 'OTHER') as PhotoCategory;
+  const description = readText(formData, 'description', 2000);
+  const locationSource = getLocationSource(formData);
+  const locationConfirmed = formData.get('locationConfirmed') === 'true';
+  const latitude = readCoordinate(formData, 'latitude');
+  const longitude = readCoordinate(formData, 'longitude');
+  const accuracyMeters = readAccuracy(formData);
 
-  const file = formData.get('file') as File | null;
-  const category = (formData.get('category') as PhotoCategory) || 'OTHER';
-  const description = (formData.get('description') as string) || undefined;
-  const latitude = formData.get('latitude') ? parseFloat(formData.get('latitude') as string) : undefined;
-  const longitude = formData.get('longitude') ? parseFloat(formData.get('longitude') as string) : undefined;
-
-  if (!isUuid(siteId) || (visitId && !isUuid(visitId)) || !file || file.size === 0) {
+  if (!isUuid(siteId) || (visitId && !isUuid(visitId)) || !(file instanceof File) || file.size === 0) {
     return { error: 'Photo file is required' };
   }
 
-  // Validate image file type
-  if (!photoCategories.includes(category) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    return { error: 'Only image files (JPEG, PNG, WEBP) are allowed' };
+  if (!photoCategories.includes(category)) {
+    return { error: 'Please select a valid photo category.' };
   }
 
-  // Maximum file size 10MB
   if (file.size > 10 * 1024 * 1024) {
     return { error: 'Image size exceeds 10MB limit' };
   }
 
-  let filePath: string | undefined;
-  try {
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+  const context = await getPhotoUploadContext(siteId, visitId);
+  if (!context || (visitId && context.visit_id !== visitId)) {
+    return { error: 'The selected visit could not be verified for this site.' };
+  }
 
-    if (!hasValidImageSignature(buffer, file.type)) {
-      return { error: 'The uploaded file is not a valid image.' };
+  if (locationSource === 'UNAVAILABLE') {
+    if (!locationConfirmed) return { error: 'Please explicitly confirm that location is unavailable before uploading.' };
+  } else {
+    if (latitude === null || longitude === null || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+      return { error: 'A valid latitude and longitude are required for this location source.' };
     }
+    if (!locationConfirmed) return { error: 'Please review and confirm the photo location before uploading.' };
+    if (accuracyMeters !== null && accuracyMeters > 1000) {
+      return { error: 'Location accuracy is too low. Please retry, search, adjust the map, or continue without location.' };
+    }
+  }
 
-    // Keep uploaded inspection photos outside the public static tree. They are
-    // served through the authenticated /photos/[filename] route.
-    const uploadDir = path.join(process.cwd(), 'storage', 'photos');
-    await fs.mkdir(uploadDir, { recursive: true });
+  const capturedAddress = locationSource === 'UNAVAILABLE'
+    ? null
+    : readText(formData, 'address', 1000);
+  const village = locationSource === 'UNAVAILABLE' ? null : readText(formData, 'village', 200);
+  const taluka = locationSource === 'UNAVAILABLE' ? null : readText(formData, 'taluka', 200);
+  const district = locationSource === 'UNAVAILABLE' ? null : readText(formData, 'district', 200);
+  const state = locationSource === 'UNAVAILABLE' ? null : readText(formData, 'state', 100);
+  const pincode = locationSource === 'UNAVAILABLE' ? null : readText(formData, 'pincode', 20);
+  if (pincode && !/^\d{6}$/.test(pincode)) return { error: 'Pincode must be a valid 6-digit Indian pincode.' };
+  const locationText = [village, taluka, district, state].filter(Boolean).join(', ');
+  const addressForStamp = [locationText, pincode].filter(Boolean).join(' - ') || capturedAddress;
 
-    const ext = file.type === 'image/png' ? '.png' : file.type === 'image/webp' ? '.webp' : '.jpg';
-    const fileName = `qc_${siteId.slice(0, 8)}_${Date.now()}${ext}`;
-    filePath = path.join(uploadDir, fileName);
+  let originalObjectKey: string | undefined;
+  let stampedObjectKey: string | undefined;
+  const uploadedKeys: string[] = [];
 
-    await fs.writeFile(filePath, buffer);
-    const fileUrl = `/photos/${fileName}`;
+  try {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const detected = detectImageType(buffer);
+    if (!detected) return { error: 'Only valid JPEG, PNG, or WEBP image files are allowed.' };
+    if (file.type && file.type !== detected.mimeType) return { error: 'The uploaded image type does not match its contents.' };
 
-    await createPhoto({
+    const photoId = randomUUID();
+    const objectId = randomUUID();
+    const visitFolder = visitId || 'site';
+    originalObjectKey = `photos/${siteId}/${visitFolder}/original/${objectId}${detected.extension}`;
+    stampedObjectKey = `photos/${siteId}/${visitFolder}/stamped/${objectId}.jpg`;
+    const capturedAt = new Date();
+
+    const stampedBuffer = await createGeoStampedImage(buffer, {
+      siteName: context.site_name,
+      visitNumber: context.visit_number || 0,
+      village,
+      taluka,
+      district,
+      state,
+      pincode,
+      address: addressForStamp,
+      latitude: locationSource === 'UNAVAILABLE' ? null : latitude,
+      longitude: locationSource === 'UNAVAILABLE' ? null : longitude,
+      capturedAt,
+      officerName: user.fullName,
+      locationSource,
+    });
+
+    await putR2Object(originalObjectKey, buffer, detected.mimeType);
+    uploadedKeys.push(originalObjectKey);
+    await putR2Object(stampedObjectKey, stampedBuffer, 'image/jpeg');
+    uploadedKeys.push(stampedObjectKey);
+
+    const created = await createPhoto({
+      id: photoId,
       siteId,
-      visitId: visitId || undefined,
-      fileUrl,
-      fileName: file.name,
+      visitId,
+      fileUrl: `/photos/view/${photoId}?variant=stamped`,
+      fileName: safeFileName(file.name, detected.extension),
       category,
       description,
-      latitude,
-      longitude,
+      latitude: locationSource === 'UNAVAILABLE' ? null : latitude,
+      longitude: locationSource === 'UNAVAILABLE' ? null : longitude,
+      capturedAt: capturedAt.toISOString(),
+      accuracyMeters: locationSource === 'CURRENT_LOCATION' ? accuracyMeters : null,
+      locationSource,
+      capturedAddress: addressForStamp || null,
+      originalObjectKey,
+      stampedObjectKey,
     });
+
+    if (!created) throw new Error('Photo metadata was not created');
   } catch (error: unknown) {
-    console.error('Upload photo error:', error);
-    if (filePath) await fs.unlink(filePath).catch(() => undefined);
-    return { error: 'Failed to save photo.' };
+    console.error('Upload photo error:', error instanceof Error ? error.message : 'Unknown upload failure');
+    if (uploadedKeys.length > 0) await deleteR2Objects(uploadedKeys).catch(() => undefined);
+    return { error: 'Failed to process or save the photo. Please retry.' };
   }
 
   revalidatePath(`/sites/${siteId}`);
@@ -91,8 +177,22 @@ export async function uploadPhotoAction(siteId: string, visitId: string | undefi
 
 export async function deletePhotoAction(photoId: string, siteId: string) {
   await requireRole(['ADMIN', 'OFFICER']);
-  await deletePhoto(photoId);
+  if (!isUuid(photoId) || !isUuid(siteId)) return { error: 'Invalid photo.' };
+
+  const photo = await getPhotoForAccess(photoId, siteId);
+  if (!photo) return { error: 'Photo not found.' };
+
+  const objectKeys = [photo.original_object_key, photo.stamped_object_key].filter(Boolean) as string[];
+  try {
+    if (objectKeys.length > 0) await deleteR2Objects(objectKeys);
+    await deletePhoto(photoId);
+  } catch (error: unknown) {
+    console.error('Delete photo error:', error instanceof Error ? error.message : 'Unknown deletion failure');
+    return { error: 'Failed to delete the photo. Please retry.' };
+  }
+
   revalidatePath(`/sites/${siteId}/photos`);
   revalidatePath(`/sites/${siteId}`);
+  if (photo.visit_id) revalidatePath(`/sites/${siteId}/visits/${photo.visit_id}`);
   return { success: true };
 }

@@ -277,6 +277,7 @@ export default async function DashboardPage() {
                     <Image
                       fill
                       src={p.file_url}
+                      unoptimized
                       alt={p.description || 'Site photo'}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                       sizes="(max-width: 768px) 33vw, 160px"

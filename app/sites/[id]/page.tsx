@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SiteStatusBadge, IssueSeverityBadge, IssueStatusBadge, TestResultBadge, VisitStatusBadge } from '@/components/status-badge';
-import { formatDate, formatStructureType, formatTestType, isUuid } from '@/lib/format';
+import { formatDate, formatSiteLocation, formatStructureType, formatTestType, isUuid } from '@/lib/format';
 import { requireAuth } from '@/lib/auth';
 import {
   MapPin,
@@ -77,7 +77,7 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
             <div className="flex items-center gap-3 text-xs text-blue-100 flex-wrap font-medium">
               <span className="inline-flex items-center gap-1">
                 <MapPin className="h-3.5 w-3.5 text-[#49BEFF]" />
-                {site.village || 'Village'}, {site.taluka || 'Taluka'}, {site.district || 'Jamnagar'}, Gujarat
+                {formatSiteLocation(site)}
               </span>
               {site.latitude && site.longitude && (
                 <span className="font-mono text-blue-300">
@@ -182,8 +182,8 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
               <p className="leading-relaxed text-[#2A3547] font-medium">{site.description || 'No detailed technical description provided.'}</p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-[#EAEFF4]">
                 <div><span className="font-bold text-[#2A3547]">Address:</span> {site.address || '—'}</div>
-                <div><span className="font-bold text-[#2A3547]">Village / Taluka:</span> {site.village}, {site.taluka}</div>
-                <div><span className="font-bold text-[#2A3547]">District:</span> {site.district}</div>
+                <div><span className="font-bold text-[#2A3547]">Location:</span> {formatSiteLocation(site)}</div>
+                <div><span className="font-bold text-[#2A3547]">Pincode:</span> {site.pincode || 'â€”'}</div>
               </div>
             </CardContent>
           </Card>
@@ -249,7 +249,7 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
             {photos.map((p) => (
               <div key={p.id} className="modernize-card overflow-hidden group">
                 <div className="aspect-square bg-slate-100 relative">
-                  <Image fill src={p.file_url} alt={p.description || 'Site photo'} className="w-full h-full object-cover" sizes="(max-width: 768px) 50vw, 25vw" />
+                  <Image fill src={p.file_url} unoptimized alt={p.description || 'Site photo'} className="w-full h-full object-cover" sizes="(max-width: 768px) 50vw, 25vw" />
                   <span className="absolute top-2 left-2 bg-slate-900/80 text-white text-[9px] px-2 py-0.5 rounded-full font-bold">
                     {p.category}
                   </span>

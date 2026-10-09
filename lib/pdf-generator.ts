@@ -1,7 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { SiteVisit, InspectionChecklist, InspectionObservation, Measurement, QualityTest, Issue } from '@/lib/types';
-import { formatDate, formatStructureType, formatChecklistResult } from '@/lib/format';
+import { formatDate, formatSiteLocation, formatStructureType, formatChecklistResult } from '@/lib/format';
 
 export interface PDFReportData {
   site: {
@@ -11,6 +11,9 @@ export interface PDFReportData {
     village: string | null;
     taluka: string | null;
     district: string | null;
+    state?: string | null;
+    pincode?: string | null;
+    address?: string | null;
     status: string;
     latitude?: number | null;
     longitude?: number | null;
@@ -78,7 +81,7 @@ export function generatePDFReport(data: PDFReportData): jsPDF {
     body: [
       ['Site Name', site.site_name, 'Site Code', site.site_code],
       ['Structure Type', formatStructureType(site.structure_type), 'Status', site.status],
-      ['Village / Taluka', `${site.village || '—'}, ${site.taluka || '—'}`, 'District', site.district || 'Jamnagar'],
+      ['Location', formatSiteLocation(site), 'District / State', `${site.district || '—'}, ${site.state || '—'}`],
       ['GPS Location', `${site.latitude || '—'}, ${site.longitude || '—'}`, 'Visit Number', `Visit #${visit.visit_number}`],
       ['Visit Date', formatDate(visit.visit_date), 'Work Stage', visit.work_stage || '—'],
       ['Inspecting Officer', officerName, 'Next Inspection', formatDate(visit.next_inspection_date)],

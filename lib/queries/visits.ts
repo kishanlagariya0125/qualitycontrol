@@ -24,14 +24,17 @@ export async function getVisitById(visitId: string, siteId?: string) {
       s.structure_type,
       s.village,
       s.taluka,
-      s.district
+      s.district,
+      s.state,
+      s.pincode,
+      s.address
     FROM site_visits v
     JOIN sites s ON v.site_id = s.id
     LEFT JOIN users u ON v.officer_id = u.id
     WHERE v.id = $1
       AND ($2::uuid IS NULL OR v.site_id = $2::uuid)
   `;
-  return getOne<SiteVisit & { site_name: string; site_code: string; structure_type: string; village: string | null; taluka: string | null; district: string | null }>(sql, [visitId, siteId || null]);
+  return getOne<SiteVisit & { site_name: string; site_code: string; structure_type: string; village: string | null; taluka: string | null; district: string | null; state: string | null; pincode: string | null; address: string | null }>(sql, [visitId, siteId || null]);
 }
 
 export async function getNextVisitNumber(siteId: string): Promise<number> {
