@@ -66,7 +66,7 @@ export default async function SettingsPage() {
             <div className="p-3.5 bg-[#F8FAFC] rounded-xl border border-[#EAEFF4] space-y-1">
               <strong className="text-[#2A3547] block font-mono">DATABASE_URL String Format:</strong>
               <code className="text-[11px] bg-[#111C2D] text-[#13DEB9] p-2 rounded-lg block font-mono">
-                DATABASE_URL=&quot;postgresql://denil:system@localhost:5432/qc_db&quot;
+                DATABASE_URL=&quot;postgresql://user:password@host/database?sslmode=require&quot;
               </code>
             </div>
             <div className="space-y-1 leading-relaxed">

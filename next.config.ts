@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  images: {
+    localPatterns: [
+      {
+        pathname: '/photos/view/**',
+        search: '?variant=stamped',
+      },
+    ],
+  },
 };
 
 export default nextConfig;

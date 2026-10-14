@@ -195,6 +195,13 @@ export function Navbar({ user }: NavbarProps) {
             <FileText className="h-4 w-4 text-[#5D87FF]" /> PDF Reports Archive
           </Link>
           <Link
+            href="/laboratory"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold text-[#2A3547] hover:bg-[#ECF2FF] hover:text-[#5D87FF]"
+          >
+            <FileText className="h-4 w-4 text-[#5D87FF]" /> Material Testing Laboratory
+          </Link>
+          <Link
             href="/settings"
             onClick={() => setMobileMenuOpen(false)}
             className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold text-[#2A3547] hover:bg-[#ECF2FF] hover:text-[#5D87FF]"

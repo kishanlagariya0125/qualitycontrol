@@ -20,9 +20,8 @@ if (!process.env.DATABASE_URL) {
   }
 }
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgresql://denil:system@localhost:5432/qc_db',
-});
+if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL must be configured before running seed.');
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
 async function runSeed() {
   const sqlPath = path.join(__dirname, '..', 'db', 'seed.sql');
