@@ -182,6 +182,92 @@ export interface QualityTest {
   visit_date?: string;
 }
 
+export type LabVerificationStatus = 'DRAFT' | 'NEEDS_VERIFICATION' | 'VERIFIED' | 'APPROVED' | 'RETIRED';
+export type LabRequestStatus = 'DRAFT' | 'PENDING_TEST' | 'PENDING_EVALUATION' | 'PASS' | 'FAIL' | 'REVIEW_REQUIRED' | 'RETEST_REQUIRED' | 'APPROVED' | 'SUPERSEDED';
+
+export interface MaterialCategory {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface MaterialType {
+  id: string;
+  category_id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  category_name?: string;
+}
+
+export interface TestDefinition {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  material_family: string | null;
+  verification_status: LabVerificationStatus;
+  standard_org: string | null;
+  standard_number: string | null;
+  standard_part: string | null;
+  edition_year: number | null;
+  clause: string | null;
+  method_reference: string | null;
+  purpose: string | null;
+  formula_key: string | null;
+  formula_version: string | null;
+  source_notes: string | null;
+  version_id?: string;
+  version_no?: number;
+}
+
+export interface LabSample {
+  id: string;
+  sample_code: string;
+  site_id: string;
+  visit_id: string | null;
+  category_id: string | null;
+  material_type_id: string | null;
+  material_description: string;
+  grade_or_class: string | null;
+  source_or_manufacturer: string | null;
+  batch_lot_heat: string | null;
+  sampling_location: string | null;
+  laboratory: string | null;
+  status: string;
+  created_at: string;
+  site_name?: string;
+  site_code?: string;
+  visit_number?: number;
+  material_type_name?: string;
+}
+
+export interface LabTestRequest {
+  id: string;
+  request_code: string;
+  site_id: string;
+  visit_id: string | null;
+  sample_id: string;
+  definition_version_id: string;
+  status: LabRequestStatus;
+  laboratory: string | null;
+  test_date: string | null;
+  remarks: string | null;
+  created_at: string;
+  sample_code?: string;
+  material_description?: string;
+  test_name?: string;
+  test_code?: string;
+  verification_status?: LabVerificationStatus;
+  site_name?: string;
+  site_code?: string;
+  visit_number?: number;
+}
+
 export type IssueSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export type IssueStatus = 'OPEN' | 'RECTIFICATION_REQUIRED' | 'REINSPECTION_REQUIRED' | 'VERIFIED' | 'CLOSED';
 

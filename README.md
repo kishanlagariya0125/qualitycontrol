@@ -59,19 +59,19 @@ A complete, production-ready Civil Engineering Quality Control Site Inspection &
 1. Open **pgAdmin**.
 2. Right-click **Databases** → **Create** → **Database...**
 3. Database Name: `qc_db`
-4. Owner: `denil` (or `postgres`)
-5. Password: `system`
+4. Owner: your local PostgreSQL user
+5. Password: your local PostgreSQL password
 
 ### 3. Environment Variable Configuration (`.env`)
 Create a `.env` file in the project root:
 ```env
-DATABASE_URL="postgresql://denil:system@localhost:5432/qc_db"
-AUTH_SECRET="narmada_qc_jamnagar_secret_jwt_key_2026_gujarat"
+DATABASE_URL="postgresql://<user>:<password>@localhost:5432/<database>"
+AUTH_SECRET="<generate-a-random-secret-of-at-least-32-characters>"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 STORAGE_URL="/uploads"
 ```
 
-*Note: If your local postgres username is `postgres`, set `DATABASE_URL="postgresql://postgres:system@localhost:5432/qc_db"`.*
+*Note: Set `DATABASE_URL` to your local PostgreSQL connection string; do not commit local credentials.*
 
 ### 4. Database Migration & Seeding Commands
 Run the node migration and seed scripts:
@@ -97,10 +97,10 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 To switch to cloud Neon PostgreSQL:
 1. Create a project in [Neon Console](https://neon.tech).
-2. Copy your connection string: `postgresql://user:pass@ep-xyz.neon.tech/neondb?sslmode=require`
+2. Copy your connection string from the Neon Console; do not paste credentials into this document.
 3. Update `.env`:
    ```env
-   DATABASE_URL="postgresql://user:pass@ep-xyz.neon.tech/neondb?sslmode=require"
+   DATABASE_URL="<your-database-connection-string>"
    ```
 4. Run migration & seed:
    ```bash

@@ -3,11 +3,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getSiteById } from '@/lib/queries/sites';
 import { getQualityTestsBySiteId } from '@/lib/queries/tests';
+import { getLabRequests } from '@/lib/queries/laboratory';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TestResultBadge } from '@/components/status-badge';
 import { formatDate, formatTestType, isUuid } from '@/lib/format';
-import { ArrowLeft, FileCheck2 } from 'lucide-react';
+import { ArrowLeft, FileCheck2, FlaskConical, Plus } from 'lucide-react';
 import { requireAuth } from '@/lib/auth';
 
 interface SiteTestsPageProps {
@@ -21,7 +22,7 @@ export default async function SiteTestsPage({ params }: SiteTestsPageProps) {
   const site = await getSiteById(id);
   if (!site) notFound();
 
-  const tests = await getQualityTestsBySiteId(id);
+  const [tests, labRequests] = await Promise.all([getQualityTestsBySiteId(id), getLabRequests(id)]);
 
   return (
     <div className="space-y-6">
@@ -72,6 +73,19 @@ export default async function SiteTestsPage({ params }: SiteTestsPageProps) {
               ))}
             </tbody>
           </table>
+        </CardContent>
+      </Card>
+
+      <Card className="border-blue-100 bg-white">
+        <CardHeader className="flex-row items-center justify-between pb-3">
+          <CardTitle className="text-sm font-bold text-slate-900 flex items-center gap-2"><FlaskConical className="h-4 w-4 text-blue-600" /> Material testing requests</CardTitle>
+          <Button asChild size="sm"><Link href={`/laboratory/new`}><Plus className="mr-1 h-3.5 w-3.5" /> New request</Link></Button>
+        </CardHeader>
+        <CardContent className="p-0">
+          <table className="w-full text-xs text-left"><thead className="bg-slate-50 border-b font-semibold text-slate-700"><tr><th className="p-3">Request</th><th className="p-3">Sample / material</th><th className="p-3">Test</th><th className="p-3">Status</th></tr></thead><tbody className="divide-y">
+            {labRequests.map((request) => <tr key={request.id}><td className="p-3 font-mono"><Link className="text-blue-700 hover:underline" href={`/laboratory/requests/${request.id}`}>{request.request_code}</Link></td><td className="p-3">{request.sample_code}<br /><span className="text-slate-500">{request.material_description}</span></td><td className="p-3 font-semibold">{request.test_name}</td><td className="p-3">{request.status.replaceAll('_', ' ')}</td></tr>)}
+            {labRequests.length === 0 && <tr><td colSpan={4} className="p-5 text-center text-slate-500">No new laboratory requests for this site.</td></tr>}
+          </tbody></table>
         </CardContent>
       </Card>
     </div>

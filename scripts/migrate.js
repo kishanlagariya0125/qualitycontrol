@@ -3,34 +3,42 @@ const fs = require('fs');
 const path = require('path');
 const { Pool } = require('pg');
 
-// Read .env file manually if process.env.DATABASE_URL is not set
+// Read local environment files manually when Next.js is not loading them.
 if (!process.env.DATABASE_URL) {
-  const envPath = path.join(__dirname, '..', '.env');
-  if (fs.existsSync(envPath)) {
+  for (const envName of ['.env.local', '.env']) {
+    const envPath = path.join(__dirname, '..', envName);
+    if (!fs.existsSync(envPath)) continue;
     const envContent = fs.readFileSync(envPath, 'utf-8');
     envContent.split('\n').forEach((line) => {
       const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)?\s*$/);
-      if (match) {
-        let key = match[1];
-        let value = match[2] || '';
-        if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
-        if (value.startsWith("'") && value.endsWith("'")) value = value.slice(1, -1);
-        process.env[key] = value;
-      }
+      if (!match || process.env[match[1]]) return;
+      let value = match[2] || '';
+      if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
+      if (value.startsWith("'") && value.endsWith("'")) value = value.slice(1, -1);
+      process.env[match[1]] = value;
     });
   }
 }
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgresql://denil:system@localhost:5432/qc_db',
-});
+if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL must be configured before running migrations.');
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
 async function runMigration() {
-  const sqlPath = path.join(__dirname, '..', 'db', 'migrations', '001_initial.sql');
-  console.log(`Running migration from: ${sqlPath}`);
-  const sql = fs.readFileSync(sqlPath, 'utf-8');
   try {
-    await pool.query(sql);
+    const migrationDir = path.join(__dirname, '..', 'db', 'migrations');
+    const migrations = fs.readdirSync(migrationDir)
+      .filter((file) => /^\d+_.+\.sql$/.test(file))
+      .sort();
+    const baseSchemaExists = await pool.query("SELECT to_regclass('public.sites') IS NOT NULL AS exists");
+    for (const file of migrations) {
+      if (file === '001_initial.sql' && baseSchemaExists.rows[0].exists) {
+        console.log('Skipping 001_initial.sql because the existing base schema is present.');
+        continue;
+      }
+      const sqlPath = path.join(migrationDir, file);
+      console.log(`Running migration from: ${sqlPath}`);
+      await pool.query(fs.readFileSync(sqlPath, 'utf-8'));
+    }
     console.log('✓ Migration executed successfully.');
   } catch (err) {
     console.error('Migration failed:', err);
