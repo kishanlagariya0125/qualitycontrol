@@ -17,22 +17,67 @@ export const structureTypes = [
 ] as const;
 
 export const siteStatuses = ['ACTIVE', 'INACTIVE', 'COMPLETED', 'UNDER_OBSERVATION'] as const;
+export const locationSources = ['MANUAL', 'SEARCH', 'CURRENT_LOCATION'] as const;
 
-export const createSiteSchema = z.object({
+const optionalPincode = z
+  .string()
+  .regex(/^\d{6}$/, 'Pincode must be a valid 6-digit Indian pincode')
+  .optional();
+
+const siteLocationFields = {
+  village: z.string().max(200).optional(),
+  taluka: z.string().max(200).optional(),
+  district: z.string().max(200).default('Jamnagar'),
+  state: z.string().max(100).optional(),
+  pincode: optionalPincode,
+  latitude: z.number().min(-90).max(90).optional().nullable(),
+  longitude: z.number().min(-180).max(180).optional().nullable(),
+  address: z.string().max(1000).optional(),
+  locationSource: z.enum(locationSources).default('MANUAL'),
+  gpsAccuracyM: z.number().finite().nonnegative().max(100000).optional().nullable(),
+  locationConfirmed: z.boolean().default(false),
+};
+
+const validateCoordinatePair = <T extends { latitude?: number | null; longitude?: number | null; locationConfirmed?: boolean }>(schema: z.ZodType<T>) =>
+  schema.superRefine((value, ctx) => {
+    if ((value.latitude == null) !== (value.longitude == null)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Latitude and longitude must be provided together',
+        path: value.latitude == null ? ['latitude'] : ['longitude'],
+      });
+    }
+    if (value.latitude != null && value.longitude != null && value.locationConfirmed !== true) {
+      ctx.addIssue({ code: 'custom', message: 'Please review and confirm the selected location before saving', path: ['locationConfirmed'] });
+    }
+  });
+
+export const createSiteSchema = validateCoordinatePair(z.object({
   siteCode: z.string().min(1, 'Site code is required').max(50),
   siteName: z.string().min(1, 'Site name is required').max(500),
   structureType: z.enum(structureTypes),
   description: z.string().optional(),
-  village: z.string().optional(),
-  taluka: z.string().optional(),
-  district: z.string().default('Jamnagar'),
+  ...siteLocationFields,
+  status: z.enum(siteStatuses).default('ACTIVE'),
+}));
+
+export const updateSiteSchema = validateCoordinatePair(z.object({
+  siteName: z.string().min(1, 'Site name is required').max(500).optional(),
+  structureType: z.enum(structureTypes).optional(),
+  description: z.string().optional(),
+  village: z.string().max(200).optional(),
+  taluka: z.string().max(200).optional(),
+  district: z.string().max(200).optional(),
+  state: z.string().max(100).optional(),
+  pincode: optionalPincode,
   latitude: z.number().min(-90).max(90).optional().nullable(),
   longitude: z.number().min(-180).max(180).optional().nullable(),
-  address: z.string().optional(),
-  status: z.enum(siteStatuses).default('ACTIVE'),
-});
-
-export const updateSiteSchema = createSiteSchema.partial();
+  address: z.string().max(1000).optional(),
+  locationSource: z.enum(locationSources).optional(),
+  gpsAccuracyM: z.number().finite().nonnegative().max(100000).optional().nullable(),
+  locationConfirmed: z.boolean().optional(),
+  status: z.enum(siteStatuses).optional(),
+}));
 
 // ============================================================
 // Visit

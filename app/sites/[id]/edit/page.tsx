@@ -13,6 +13,7 @@ import { structureTypes, siteStatuses } from '@/lib/validations';
 import { formatStructureType, formatSiteStatus } from '@/lib/format';
 import { isUuid } from '@/lib/format';
 import { requireRole } from '@/lib/auth';
+import { LocationEditor } from '@/components/location/location-editor';
 
 interface EditSitePageProps {
   params: Promise<{ id: string }>;
@@ -85,33 +86,13 @@ export default async function EditSitePage({ params }: EditSitePageProps) {
               <Textarea id="description" name="description" defaultValue={site.description || ''} rows={3} className="text-xs bg-slate-50" />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="village" className="text-xs font-medium text-slate-700">Village</Label>
-                <Input id="village" name="village" defaultValue={site.village || ''} className="text-xs bg-slate-50" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="taluka" className="text-xs font-medium text-slate-700">Taluka</Label>
-                <Input id="taluka" name="taluka" defaultValue={site.taluka || ''} className="text-xs bg-slate-50" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="district" className="text-xs font-medium text-slate-700">District</Label>
-                <Input id="district" name="district" defaultValue={site.district || 'Jamnagar'} className="text-xs bg-slate-50" />
-              </div>
+            <div className="space-y-3 border-t border-slate-100 pt-3">
+              <div className="text-xs font-bold text-slate-900">Location & Geographic Details</div>
+              <p className="text-[11px] text-slate-500">Review the existing location or search/detect a replacement. Coordinates remain secondary technical data.</p>
+              <LocationEditor initial={site} />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="latitude" className="text-xs font-medium text-slate-700">Latitude</Label>
-                <Input id="latitude" name="latitude" type="number" step="0.000001" defaultValue={site.latitude || ''} className="text-xs bg-slate-50 font-mono" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="longitude" className="text-xs font-medium text-slate-700">Longitude</Label>
-                <Input id="longitude" name="longitude" type="number" step="0.000001" defaultValue={site.longitude || ''} className="text-xs bg-slate-50 font-mono" />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 border-t border-slate-100 pt-3">
               <Label htmlFor="status" className="text-xs font-semibold text-slate-700">Status</Label>
               <select
                 id="status"

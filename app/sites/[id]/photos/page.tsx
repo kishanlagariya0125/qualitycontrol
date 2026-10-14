@@ -72,7 +72,7 @@ export default async function SitePhotosPage({ params, searchParams }: SitePhoto
           {photos.map((p) => (
             <Card key={p.id} className="border-slate-200 bg-white overflow-hidden group">
               <div className="aspect-square bg-slate-100 relative">
-                <Image fill src={p.file_url} alt={p.description || 'Site Photo'} className="w-full h-full object-cover group-hover:scale-105 transition-transform" sizes="(max-width: 768px) 50vw, 25vw" />
+                <Image fill src={p.file_url} unoptimized alt={p.description || 'Site Photo'} className="w-full h-full object-cover group-hover:scale-105 transition-transform" sizes="(max-width: 768px) 50vw, 25vw" />
                 <span className="absolute top-2 left-2 bg-slate-900/80 text-white text-[10px] px-2 py-0.5 rounded font-medium">
                   {formatPhotoCategory(p.category)}
                 </span>
@@ -80,6 +80,11 @@ export default async function SitePhotosPage({ params, searchParams }: SitePhoto
                   <span className="absolute bottom-2 right-2 bg-blue-900/90 text-blue-200 text-[10px] px-2 py-0.5 rounded font-bold font-mono">
                     Visit #{p.visit_number}
                   </span>
+                )}
+                {p.original_url && (
+                  <a href={p.original_url} target="_blank" rel="noreferrer" className="absolute bottom-2 left-2 rounded bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-white">
+                    Original
+                  </a>
                 )}
               </div>
               <CardContent className="p-3 space-y-1 text-xs">

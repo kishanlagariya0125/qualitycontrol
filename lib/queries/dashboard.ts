@@ -141,6 +141,10 @@ export async function getMapSites() {
       s.structure_type,
       s.village,
       s.taluka,
+      s.district,
+      s.state,
+      s.pincode,
+      s.address,
       s.latitude,
       s.longitude,
       s.status,
@@ -148,7 +152,8 @@ export async function getMapSites() {
       COUNT(i.id) FILTER (WHERE i.status != 'CLOSED')::int as open_issues_count
     FROM sites s
     LEFT JOIN issues i ON s.id = i.site_id
-    WHERE s.latitude IS NOT NULL AND s.longitude IS NOT NULL
+    WHERE s.latitude BETWEEN -90 AND 90
+      AND s.longitude BETWEEN -180 AND 180
     GROUP BY s.id
   `;
   return getMany<{
@@ -158,12 +163,26 @@ export async function getMapSites() {
     structure_type: string;
     village: string;
     taluka: string;
+    district: string | null;
+    state: string | null;
+    pincode: string | null;
+    address: string | null;
     latitude: number;
     longitude: number;
     status: string;
     last_inspection_date: string | null;
     open_issues_count: number;
   }>(sql);
+}
+
+export async function getSiteLocationStats() {
+  return getMany<{ total_sites: number; mapped_sites: number; unmapped_sites: number }>(`
+    SELECT
+      COUNT(*)::int AS total_sites,
+      COUNT(*) FILTER (WHERE latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)::int AS mapped_sites,
+      COUNT(*) FILTER (WHERE latitude IS NULL OR longitude IS NULL OR NOT (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180))::int AS unmapped_sites
+    FROM sites
+  `);
 }
 
 export async function getUnreadNotifications(userId: string) {

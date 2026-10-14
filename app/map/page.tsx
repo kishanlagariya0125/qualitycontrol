@@ -1,12 +1,14 @@
 import React from 'react';
-import { getMapSites } from '@/lib/queries/dashboard';
+import { getMapSites, getSiteLocationStats } from '@/lib/queries/dashboard';
+import { getSites } from '@/lib/queries/sites';
 import { MapPin } from 'lucide-react';
 import { SiteMapView } from '@/components/map/site-map-view';
 import { requireAuth } from '@/lib/auth';
 
 export default async function MapPage() {
   await requireAuth();
-  const mapSites = await getMapSites();
+  const [mapSites, directorySites, locationStats] = await Promise.all([getMapSites(), getSites({ limit: 1000 }), getSiteLocationStats()]);
+  const unmappedSiteCount = locationStats[0]?.unmapped_sites || 0;
 
   return (
     <div className="space-y-6">
@@ -33,7 +35,7 @@ export default async function MapPage() {
       </div>
 
       {/* Main Map Explorer Component */}
-      <SiteMapView sites={mapSites} />
+      <SiteMapView sites={directorySites} mappedSiteCount={mapSites.length} unmappedSiteCount={unmappedSiteCount} />
     </div>
   );
 }

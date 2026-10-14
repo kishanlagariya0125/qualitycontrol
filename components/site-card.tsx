@@ -4,7 +4,7 @@ import { MapPin, Calendar, Layers, AlertCircle, ArrowRight } from 'lucide-react'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { SiteStatusBadge } from '@/components/status-badge';
 import { Site } from '@/lib/types';
-import { formatDate, formatStructureType } from '@/lib/format';
+import { formatDate, formatSiteLocation, formatStructureType } from '@/lib/format';
 
 interface SiteCardProps {
   site: Site & {
@@ -36,7 +36,7 @@ export function SiteCard({ site }: SiteCardProps) {
           <span>•</span>
           <span className="inline-flex items-center gap-1 text-[#5A6A85] truncate">
             <MapPin className="h-3.5 w-3.5 text-[#5D87FF] shrink-0" />
-            {site.village || 'Site'}, {site.taluka || 'Jamnagar'}
+            {formatSiteLocation(site, 'Location not provided')}
           </span>
         </div>
       </CardHeader>

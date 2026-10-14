@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
         pathname: '/photos/view/**',
         search: '?variant=stamped',
       },
+      {
+        pathname: '/photos/view/**',
+        search: '?variant=original',
+      },
     ],
   },
 };

@@ -61,6 +61,23 @@ export function formatSiteStatus(status: string): string {
   return map[status] || status;
 }
 
+export interface SiteLocationFields {
+  village?: string | null;
+  taluka?: string | null;
+  district?: string | null;
+  state?: string | null;
+  pincode?: string | null;
+  address?: string | null;
+}
+
+export function formatSiteLocation(site: SiteLocationFields, fallback = 'Location not provided'): string {
+  const locality = [site.village, site.taluka, site.district, site.state]
+    .map((part) => part?.trim())
+    .filter(Boolean);
+  const withPincode = site.pincode?.trim() ? `${locality.join(', ')} - ${site.pincode.trim()}` : locality.join(', ');
+  return withPincode || site.address?.trim() || fallback;
+}
+
 export function formatIssueStatus(status: string): string {
   const map: Record<string, string> = {
     OPEN: 'Open',
