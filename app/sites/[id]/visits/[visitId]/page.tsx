@@ -7,6 +7,7 @@ import { getMeasurementsBySiteId } from '@/lib/queries/measurements';
 import { getQualityTestsBySiteId } from '@/lib/queries/tests';
 import { getPhotos } from '@/lib/queries/photos';
 import { getIssuesBySiteId } from '@/lib/queries/issues';
+import { getLabCatalogue, getLabRequests } from '@/lib/queries/laboratory';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { VisitStatusBadge, ChecklistResultBadge, TestResultBadge, IssueSeverityBadge, IssueStatusBadge } from '@/components/status-badge';
@@ -49,6 +50,10 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
 
   const allIssues = await getIssuesBySiteId(siteId);
   const visitIssues = allIssues.filter((i) => i.visit_id === visitId);
+  const [labCatalogue, labRequests] = await Promise.all([
+    getLabCatalogue(),
+    getLabRequests(siteId, 100, visitId),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -86,6 +91,8 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
           measurements={visitMeasurements}
           tests={visitTests}
           issues={visitIssues}
+          labRequests={labRequests}
+          labCatalogue={labCatalogue}
         />
       </div>
 
@@ -268,6 +275,35 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
           </CardContent>
         </Card>
       </div>
+
+      {/* Laboratory test requests */}
+      <Card className="border-blue-100 bg-white">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <FileCheck2 className="h-4 w-4 text-blue-600" /> Laboratory test requests ({labRequests.length})
+          </CardTitle>
+          <CardDescription className="text-xs">Requests created for this visit can be opened here to enter readings and perform the evaluation.</CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          <table className="w-full text-xs text-left">
+            <thead className="bg-slate-50 border-b font-semibold text-slate-700">
+              <tr><th className="p-3">Request</th><th className="p-3">Sample / material</th><th className="p-3">Test</th><th className="p-3">Status</th><th className="p-3">Action</th></tr>
+            </thead>
+            <tbody className="divide-y">
+              {labRequests.map((request) => (
+                <tr key={request.id} className="hover:bg-slate-50">
+                  <td className="p-3 font-mono"><Link className="text-blue-700 hover:underline" href={`/laboratory/requests/${request.id}`}>{request.request_code}</Link></td>
+                  <td className="p-3">{request.sample_code}<br /><span className="text-slate-500">{request.material_description}</span></td>
+                  <td className="p-3 font-semibold">{request.test_name}</td>
+                  <td className="p-3">{request.status.replaceAll('_', ' ')}</td>
+                  <td className="p-3"><Link className="font-semibold text-blue-700 hover:underline" href={`/laboratory/requests/${request.id}`}>Perform test</Link></td>
+                </tr>
+              ))}
+              {labRequests.length === 0 && <tr><td colSpan={5} className="p-5 text-center text-slate-500">No laboratory test requests for this visit.</td></tr>}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
 
       {/* Photos & Issues */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -1,4 +1,4 @@
-export type UnitDimension = 'LENGTH' | 'MASS' | 'VOLUME' | 'AREA' | 'PRESSURE' | 'FORCE' | 'PERCENT' | 'DENSITY';
+export type UnitDimension = 'LENGTH' | 'MASS' | 'VOLUME' | 'AREA' | 'PRESSURE' | 'FORCE' | 'PERCENT' | 'DENSITY' | 'MASS_PER_LENGTH' | 'TIME' | 'TEMPERATURE' | 'CONCENTRATION';
 
 export interface UnitDefinition {
   code: string;
@@ -27,6 +27,16 @@ export const UNIT_REGISTRY: Record<string, UnitDefinition> = {
   '%': { code: 'PERCENT', symbol: '%', dimension: 'PERCENT', factorToBase: 1 },
   'kg/m³': { code: 'KG_PER_M3', symbol: 'kg/m³', dimension: 'DENSITY', factorToBase: 1 },
   'g/cm³': { code: 'G_PER_CM3', symbol: 'g/cm³', dimension: 'DENSITY', factorToBase: 1000 },
+  'kg/m3': { code: 'KG_PER_M3', symbol: 'kg/m3', dimension: 'DENSITY', factorToBase: 1 },
+  'g/cm3': { code: 'G_PER_CM3', symbol: 'g/cm3', dimension: 'DENSITY', factorToBase: 1000 },
+  'kg/m': { code: 'KG_PER_M', symbol: 'kg/m', dimension: 'MASS_PER_LENGTH', factorToBase: 1 },
+  s: { code: 'S', symbol: 's', dimension: 'TIME', factorToBase: 1 },
+  min: { code: 'MIN', symbol: 'min', dimension: 'TIME', factorToBase: 60 },
+  day: { code: 'DAY', symbol: 'day', dimension: 'TIME', factorToBase: 86400 },
+  us: { code: 'US', symbol: 'us', dimension: 'TIME', factorToBase: 0.000001 },
+  C: { code: 'C', symbol: '°C', dimension: 'TEMPERATURE', factorToBase: 1 },
+  L: { code: 'L', symbol: 'L', dimension: 'VOLUME', factorToBase: 0.001 },
+  'mg/L': { code: 'MG_PER_L', symbol: 'mg/L', dimension: 'CONCENTRATION', factorToBase: 1 },
 };
 
 function getUnit(unit: string): UnitDefinition {

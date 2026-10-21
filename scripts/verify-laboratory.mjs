@@ -19,7 +19,11 @@ try {
       (SELECT count(*)::int FROM test_definitions) AS definitions,
       (SELECT count(*)::int FROM test_definition_versions) AS versions,
       (SELECT count(*)::int FROM unit_definitions) AS units,
-      (SELECT count(*)::int FROM test_requests) AS requests
+      (SELECT count(*)::int FROM test_requests) AS requests,
+      (SELECT count(*)::int FROM research_catalogue_tests) AS catalogue_tests,
+      (SELECT coalesce(sum(parameter_count), 0)::int FROM research_catalogue_tests) AS catalogue_parameter_slots,
+      (SELECT count(*)::int FROM research_catalogue_tests WHERE evidence_status IN ('VSR', 'VPR')) AS verified_catalogue_criteria,
+      (SELECT count(*)::int FROM research_catalogue_tests WHERE evidence_status IN ('NV', 'NV-C', 'TG')) AS unverified_catalogue_criteria
   `);
   console.log(JSON.stringify(result.rows[0]));
 } finally {

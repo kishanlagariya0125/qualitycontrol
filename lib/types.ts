@@ -183,7 +183,7 @@ export interface QualityTest {
 }
 
 export type LabVerificationStatus = 'DRAFT' | 'NEEDS_VERIFICATION' | 'VERIFIED' | 'APPROVED' | 'RETIRED';
-export type LabRequestStatus = 'DRAFT' | 'PENDING_TEST' | 'PENDING_EVALUATION' | 'PASS' | 'FAIL' | 'REVIEW_REQUIRED' | 'RETEST_REQUIRED' | 'APPROVED' | 'SUPERSEDED';
+export type LabRequestStatus = 'DRAFT' | 'PENDING_TEST' | 'PENDING_EVALUATION' | 'PASS' | 'FAIL' | 'REVIEW_REQUIRED' | 'NOT_EVALUATED' | 'RETEST_REQUIRED' | 'APPROVED' | 'SUPERSEDED';
 
 export interface MaterialCategory {
   id: string;
@@ -221,8 +221,63 @@ export interface TestDefinition {
   formula_key: string | null;
   formula_version: string | null;
   source_notes: string | null;
+  definition_kind?: 'PREDEFINED' | 'CUSTOM';
+  test_scope?: 'LABORATORY' | 'FIELD' | 'INSPECTION';
+  source_url?: string | null;
+  last_verified_at?: string | null;
+  catalogue_id?: string | null;
+  evidence_status?: LabEvidenceStatus | null;
+  catalogue_input_spec?: string | null;
+  catalogue_criterion_text?: string | null;
+  catalogue_rule_type?: string | null;
+  catalogue_parameter_count?: number | null;
+  catalogue_original_status?: string | null;
   version_id?: string;
   version_no?: number;
+}
+
+export interface LabParameter {
+  id: string;
+  definition_version_id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  help_text: string | null;
+  input_type: 'NUMBER' | 'TEXT' | 'DATE' | 'BOOLEAN' | 'SELECT';
+  dimension: string | null;
+  reference_unit: string | null;
+  accepted_units: string[];
+  precision_digits: number | null;
+  minimum_value: number | null;
+  maximum_value: number | null;
+  is_required: boolean;
+  formula_key: string | null;
+  formula_version: string | null;
+  report_visible: boolean;
+  sort_order: number;
+  parameter_role?: 'INPUT' | 'CALCULATED' | 'CATALOGUE_INPUT';
+}
+
+export type LabEvidenceStatus = 'VSR' | 'VPR' | 'NV' | 'NV-C' | 'TG';
+
+export interface LabCriterion {
+  id?: string;
+  parameterCode: string;
+  name: string;
+  unit?: string | null;
+  operator?: string | null;
+  minimum?: number | null;
+  maximum?: number | null;
+  expectedText?: string | null;
+  verified: boolean;
+  sourceReference?: string | null;
+  sourceType?: 'STANDARD' | 'PROJECT_SPECIFICATION' | 'CUSTOM' | 'OFFICIAL_DEFAULT' | null;
+  evidenceStatus?: LabEvidenceStatus | null;
+  ruleType?: string | null;
+  criterionVersion?: number | null;
+  criterionText?: string | null;
+  originalCriterion?: string | null;
+  status?: string;
 }
 
 export interface LabSample {
@@ -263,6 +318,9 @@ export interface LabTestRequest {
   test_name?: string;
   test_code?: string;
   verification_status?: LabVerificationStatus;
+  evidence_status?: LabEvidenceStatus | null;
+  formula_key?: string | null;
+  formula_version?: string | null;
   site_name?: string;
   site_code?: string;
   visit_number?: number;
