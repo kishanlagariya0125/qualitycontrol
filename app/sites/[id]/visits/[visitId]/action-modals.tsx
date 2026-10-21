@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,16 +16,17 @@ import {
 } from '@/components/ui/dialog';
 import { addObservationAction } from '@/app/actions/visits';
 import { createMeasurementAction } from '@/app/actions/measurements';
-import { createTestAction } from '@/app/actions/tests';
 import { createIssueAction } from '@/app/actions/issues';
 import { generatePDFReport } from '@/lib/pdf-generator';
 import { recordReportAction } from '@/app/actions/reports';
-import { testTypes, issueSeverities } from '@/lib/validations';
-import { formatTestType, formatIssueSeverity } from '@/lib/format';
-import { SiteVisit, InspectionChecklist, InspectionObservation, Measurement, QualityTest, Issue } from '@/lib/types';
+import { issueSeverities } from '@/lib/validations';
+import { formatIssueSeverity } from '@/lib/format';
+import { SiteVisit, InspectionChecklist, InspectionObservation, Measurement, QualityTest, Issue, LabTestRequest } from '@/lib/types';
 import { FileDown, PlusCircle, Camera, Ruler, FileCheck2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { PhotoUploadForm } from '@/components/photos/photo-upload-form';
+import { NewTestRequestForm } from '@/components/laboratory/new-test-request-form';
+import { LabCatalogue } from '@/lib/queries/laboratory';
 
 interface ActionModalsProps {
   siteId: string;
@@ -35,6 +37,8 @@ interface ActionModalsProps {
   measurements: Measurement[];
   tests: QualityTest[];
   issues: Issue[];
+  labRequests: LabTestRequest[];
+  labCatalogue: LabCatalogue;
 }
 
 export function ActionModals({
@@ -46,6 +50,8 @@ export function ActionModals({
   measurements,
   tests,
   issues,
+  labRequests,
+  labCatalogue,
 }: ActionModalsProps) {
   const [obsOpen, setObsOpen] = useState(false);
   const [measOpen, setMeasOpen] = useState(false);
@@ -53,6 +59,7 @@ export function ActionModals({
   const [photoOpen, setPhotoOpen] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const router = useRouter();
 
   // PDF Generation Handler
   const handleDownloadPDF = async () => {
@@ -79,6 +86,7 @@ export function ActionModals({
         observations,
         measurements,
         tests,
+        labRequests,
         issues,
         officerName: visit.officer_name || 'Er. D. M. Solanki (QC Officer)',
       });
@@ -215,61 +223,25 @@ export function ActionModals({
         <DialogTrigger render={<Button variant="outline" size="sm" className="text-xs" />}>
           <FileCheck2 className="h-3.5 w-3.5 mr-1" /> Add Quality Test
         </DialogTrigger>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle className="text-sm font-bold">Record Quality Test</DialogTitle>
+            <DialogTitle className="text-sm font-bold">New laboratory test request</DialogTitle>
+            <DialogDescription className="text-xs">Register a sample, select its material-specific test, and preserve the criteria used for evaluation.</DialogDescription>
           </DialogHeader>
-          <form
-            action={async (fd) => {
-              const res = await createTestAction(siteId, visitId, null, fd);
-              if (res?.error) toast.error(res.error);
-              else { toast.success('Quality test recorded.'); setTestOpen(false); }
-            }}
-            className="space-y-3 text-xs"
-          >
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <Label htmlFor="material">Material Name *</Label>
-                <Input id="material" name="material" required placeholder="e.g. M25 Concrete" className="text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="testType">Test Type *</Label>
-                <select id="testType" name="testType" required className="w-full border rounded p-1.5 text-xs bg-slate-50">
-                  {testTypes.map((tt) => (
-                    <option key={tt} value={tt}>{formatTestType(tt)}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <Label htmlFor="sampleId">Sample ID</Label>
-                <Input id="sampleId" name="sampleId" placeholder="SMP-2026-01" className="text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="result">Result Status</Label>
-                <select id="result" name="result" className="w-full border rounded p-1.5 text-xs bg-slate-50">
-                  <option value="PASS">PASS</option>
-                  <option value="FAIL">FAIL</option>
-                  <option value="PENDING">PENDING</option>
-                </select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <Label htmlFor="actualResult">Actual Result</Label>
-                <Input id="actualResult" name="actualResult" placeholder="e.g. 28.4 N/mm²" className="text-xs" />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="laboratory">Testing Lab</Label>
-                <Input id="laboratory" name="laboratory" placeholder="QC Lab Jamnagar" className="text-xs" />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setTestOpen(false)}>Cancel</Button>
-              <Button type="submit" size="sm" className="bg-blue-700 text-white">Save Test</Button>
-            </div>
-          </form>
+          <NewTestRequestForm
+            sites={[{ id: siteId, site_code: visit.site_code, site_name: visit.site_name }]}
+            visits={[visit]}
+            categories={labCatalogue.categories}
+            materialTypes={labCatalogue.materialTypes}
+            definitions={labCatalogue.definitions}
+            initialSiteId={siteId}
+            initialVisitId={visitId}
+            redirectTo={null}
+              onSuccess={() => {
+                setTestOpen(false);
+                router.refresh();
+              }}
+          />
         </DialogContent>
       </Dialog>
 

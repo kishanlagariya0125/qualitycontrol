@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireRole } from '@/lib/auth';
-import { addLabObservation, createLabSampleAndRequest, reviewLabRequest } from '@/lib/queries/laboratory';
+import { addLabObservation, configureLabDefinition, createCriteriaOverride, createCustomTestDefinition, createLabSampleAndRequest, saveLabResult } from '@/lib/queries/laboratory';
 
 function text(formData: FormData, name: string): string | undefined {
   const value = formData.get(name);
@@ -10,12 +10,17 @@ function text(formData: FormData, name: string): string | undefined {
   const trimmed = value.trim();
   return trimmed || undefined;
 }
-
 function numberValue(formData: FormData, name: string): number | undefined {
   const value = text(formData, name);
   if (!value) return undefined;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function jsonValue<T>(formData: FormData, name: string, fallback: T): T {
+  const value = text(formData, name);
+  if (!value) return fallback;
+  try { return JSON.parse(value) as T; } catch { throw new Error(`Invalid ${name}.`); }
 }
 
 export async function createLabTestRequestAction(formData: FormData) {
@@ -49,6 +54,7 @@ export async function createLabTestRequestAction(formData: FormData) {
     });
     revalidatePath('/laboratory');
     revalidatePath(`/sites/${siteId}/tests`);
+    if (text(formData, 'visitId')) revalidatePath(`/sites/${siteId}/visits/${text(formData, 'visitId')}`);
     return { success: true, requestCode: result.request.request_code, sampleCode: result.sample.sample_code };
   } catch (error) {
     return { error: error instanceof Error ? error.message : 'Could not create test request.' };
@@ -78,18 +84,102 @@ export async function addLabObservationAction(formData: FormData) {
   }
 }
 
-export async function reviewLabRequestAction(formData: FormData) {
+export async function saveLabResultAction(formData: FormData) {
   const user = await requireRole(['ADMIN', 'OFFICER']);
   const requestId = text(formData, 'requestId');
-  const action = text(formData, 'action');
-  if (!requestId || (action !== 'APPROVED' && action !== 'RETURNED')) return { error: 'A valid review action is required.' };
-  if (action === 'APPROVED' && user.role !== 'ADMIN') return { error: 'Only an administrator can approve a test request.' };
+  if (!requestId) return { error: 'Test request is required.' };
   try {
-    await reviewLabRequest({ requestId, action, remarks: text(formData, 'remarks'), actorId: user.id });
+    const result = await saveLabResult({ requestId, readings: jsonValue(formData, 'readingsJson', []), actorId: user.id });
     revalidatePath('/laboratory');
+    revalidatePath(`/laboratory/requests/${requestId}`);
+    return { success: true, ...result };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'Could not evaluate test result.' };
+  }
+}
+
+export async function createCustomTestAction(formData: FormData) {
+  const user = await requireRole(['ADMIN', 'OFFICER']);
+  const name = text(formData, 'name');
+  const categoryId = text(formData, 'categoryId');
+  const scope = text(formData, 'scope') as 'LABORATORY' | 'FIELD' | 'INSPECTION' | undefined;
+  if (!name || !categoryId || !scope) return { error: 'Name, material category and test type are required.' };
+  if (!['LABORATORY', 'FIELD', 'INSPECTION'].includes(scope)) return { error: 'Invalid custom test type.' };
+  try {
+    const result = await createCustomTestDefinition({
+      name,
+      categoryId,
+      materialTypeId: text(formData, 'materialTypeId'),
+      description: text(formData, 'description'),
+      purpose: text(formData, 'purpose'),
+      scope,
+      method: text(formData, 'method'),
+      reference: text(formData, 'reference'),
+      parameters: jsonValue(formData, 'parametersJson', []),
+      criteria: jsonValue(formData, 'criteriaJson', []),
+      actorId: user.id,
+    });
+    revalidatePath('/laboratory');
+    revalidatePath('/laboratory/tests');
+    return { success: true, definitionId: result.definition.id };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'Could not create custom test.' };
+  }
+}
+
+export async function createCriteriaOverrideAction(formData: FormData) {
+  const user = await requireRole(['ADMIN', 'OFFICER']);
+  const requestId = text(formData, 'requestId');
+  const parameterCode = text(formData, 'parameterCode');
+  const reason = text(formData, 'reason');
+  const sourceReference = text(formData, 'sourceReference');
+  const confirmProjectCriterion = text(formData, 'confirmProjectCriterion') === 'true';
+  if (!requestId || !parameterCode || !reason || !sourceReference) return { error: 'Request, parameter, reason and supporting project reference are required.' };
+  if (!confirmProjectCriterion) return { error: 'Confirm that this is an applicable officer-defined project criterion.' };
+  try {
+    await createCriteriaOverride({
+      requestId,
+      parameterCode,
+      criterion: {
+        operator: text(formData, 'operator'),
+        minimum: numberValue(formData, 'minimum'),
+        maximum: numberValue(formData, 'maximum'),
+        expectedText: text(formData, 'expectedText'),
+        unit: text(formData, 'unit'),
+      },
+      reason,
+      sourceReference,
+      confirmProjectCriterion,
+      actorId: user.id,
+    });
     revalidatePath(`/laboratory/requests/${requestId}`);
     return { success: true };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : 'Could not save review.' };
+    return { error: error instanceof Error ? error.message : 'Could not save criteria override.' };
+  }
+}
+
+export async function configureLabDefinitionAction(formData: FormData) {
+  const user = await requireRole(['ADMIN', 'OFFICER']);
+  const definitionId = text(formData, 'definitionId');
+  if (!definitionId) return { error: 'Test definition is required.' };
+  try {
+    const result = await configureLabDefinition({
+      definitionId,
+      methodReference: text(formData, 'methodReference'),
+      standardNumber: text(formData, 'standardNumber'),
+      standardPart: text(formData, 'standardPart'),
+      editionYear: numberValue(formData, 'editionYear'),
+      clause: text(formData, 'clause'),
+      sourceUrl: text(formData, 'sourceUrl'),
+      sourceNotes: text(formData, 'sourceNotes'),
+      criteria: jsonValue(formData, 'criteriaJson', []),
+      actorId: user.id,
+    });
+    revalidatePath('/laboratory');
+    revalidatePath('/laboratory/tests');
+    return { success: true, verificationStatus: result.verificationStatus };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'Could not save technical configuration.' };
   }
 }

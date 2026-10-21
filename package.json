@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test:lab": "node --experimental-strip-types --test scripts/laboratory.test.mjs",
     "db:migrate": "node scripts/migrate.js",
-    "db:seed": "node scripts/seed.js"
+    "db:seed": "node scripts/seed.js",
+    "db:seed:catalogue": "node scripts/seed-research-catalogue.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1147.0",

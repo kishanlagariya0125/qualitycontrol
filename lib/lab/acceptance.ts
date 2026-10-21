@@ -1,5 +1,5 @@
 export type LaboratoryResultStatus = 'PASS' | 'FAIL' | 'REVIEW_REQUIRED' | 'RETEST_REQUIRED';
-export type AcceptanceOperator = 'MIN' | 'MAX' | 'BETWEEN' | 'EQUALS' | 'TEXT_EQUALS';
+export type AcceptanceOperator = 'MIN' | 'MAX' | 'BETWEEN' | 'RANGE' | 'TOLERANCE' | 'EQUALS' | 'TEXT_EQUALS';
 
 export interface AcceptanceCriterion {
   verified: boolean;
@@ -31,8 +31,9 @@ export function evaluateAcceptance(value: number | string | null | undefined, cr
     if (!Number.isFinite(numericValue)) return { status: 'REVIEW_REQUIRED', reason: 'The result is not numeric for the configured criterion.', criterionSource: criterion.sourceReference };
     if (criterion.operator === 'MIN') passed = criterion.minimum !== undefined && numericValue >= criterion.minimum;
     if (criterion.operator === 'MAX') passed = criterion.maximum !== undefined && numericValue <= criterion.maximum;
-    if (criterion.operator === 'BETWEEN') passed = criterion.minimum !== undefined && criterion.maximum !== undefined && numericValue >= criterion.minimum && numericValue <= criterion.maximum;
+    if (criterion.operator === 'BETWEEN' || criterion.operator === 'RANGE' || criterion.operator === 'TOLERANCE') passed = criterion.minimum !== undefined && criterion.maximum !== undefined && numericValue >= criterion.minimum && numericValue <= criterion.maximum;
     if (criterion.operator === 'EQUALS') passed = criterion.expectedNumber !== undefined && numericValue === criterion.expectedNumber;
   }
-  return { status: passed ? 'PASS' : 'FAIL', reason: passed ? 'Result meets the verified acceptance criterion.' : 'Result does not meet the verified acceptance criterion.', criterionSource: criterion.sourceReference };
+  const limitText = [criterion.minimum !== undefined ? `minimum ${criterion.minimum}` : '', criterion.maximum !== undefined ? `maximum ${criterion.maximum}` : ''].filter(Boolean).join(', ');
+  return { status: passed ? 'PASS' : 'FAIL', reason: passed ? `Result meets the verified acceptance criterion${limitText ? ` (${limitText}).` : '.'}` : `Result does not meet the verified acceptance criterion${limitText ? ` (${limitText}).` : '.'}`, criterionSource: criterion.sourceReference };
 }

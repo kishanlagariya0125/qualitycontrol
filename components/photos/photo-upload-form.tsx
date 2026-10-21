@@ -2,19 +2,21 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { Camera, CheckCircle2, MapPin, RefreshCw, Search, Upload, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { LocationPicker } from '@/components/location/location-picker';
 import { collectBestDevicePosition, DeviceLocationError, accuracyLabel, formatAccuracy } from '@/lib/client-geolocation';
 import { uploadPhotoAction } from '@/app/actions/photos';
 import { formatPhotoCategory } from '@/lib/format';
 import { photoCategories } from '@/lib/validations';
 import type { PhotoLocationSource } from '@/lib/types';
 import type { LocationLookup } from '@/lib/geocoding';
+
+const LocationPicker = dynamic(() => import('@/components/location/location-picker').then((module) => module.LocationPicker), { ssr: false });
 
 interface PhotoUploadFormProps {
   siteId: string;

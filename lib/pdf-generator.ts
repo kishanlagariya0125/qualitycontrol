@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { SiteVisit, InspectionChecklist, InspectionObservation, Measurement, QualityTest, Issue } from '@/lib/types';
+import { SiteVisit, InspectionChecklist, InspectionObservation, Measurement, QualityTest, Issue, LabTestRequest } from '@/lib/types';
 import { formatDate, formatSiteLocation, formatStructureType, formatChecklistResult } from '@/lib/format';
 
 export interface PDFReportData {
@@ -25,6 +25,7 @@ export interface PDFReportData {
   observations: InspectionObservation[];
   measurements: Measurement[];
   tests: QualityTest[];
+  labRequests?: Array<Pick<LabTestRequest, 'request_code' | 'sample_code' | 'material_description' | 'test_name' | 'status' | 'evidence_status'>>;
   issues: Issue[];
   officerName: string;
 }
@@ -32,7 +33,7 @@ export interface PDFReportData {
 type PDFDocument = jsPDF & { lastAutoTable: { finalY: number } };
 
 export function generatePDFReport(data: PDFReportData): jsPDF {
-  const { site, visit, checklists, observations, measurements, tests, issues, officerName } = data;
+  const { site, visit, checklists, observations, measurements, tests, labRequests = [], issues, officerName } = data;
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -218,7 +219,39 @@ export function generatePDFReport(data: PDFReportData): jsPDF {
     currentY = typedDoc.lastAutoTable.finalY + 8;
   }
 
-  // 6. Issues & Rectification Directives
+  // 6. Material testing requests and criterion evidence
+  if (labRequests.length > 0) {
+    if (currentY > 230) { doc.addPage(); currentY = 20; }
+
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 60, 120);
+    doc.text('6. MATERIAL TESTING REQUESTS & CRITERION EVIDENCE', 15, currentY);
+    currentY += 4;
+
+    const labBody = labRequests.map((request) => [
+      request.request_code,
+      request.sample_code || '—',
+      request.material_description || '—',
+      request.test_name || '—',
+      request.status.replaceAll('_', ' '),
+      request.evidence_status || 'CUSTOM / UNCLASSIFIED',
+    ]);
+
+    autoTable(doc, {
+      startY: currentY,
+      head: [['Request', 'Sample', 'Material', 'Test', 'Result status', 'Criterion evidence']],
+      body: labBody,
+      theme: 'grid',
+      headStyles: { fillColor: [240, 244, 250], textColor: [15, 60, 120] },
+      styles: { fontSize: 7, cellPadding: 2 },
+      columnStyles: { 0: { fontStyle: 'bold' }, 4: { fontStyle: 'bold' }, 5: { fontStyle: 'bold' } },
+    });
+
+    currentY = typedDoc.lastAutoTable.finalY + 8;
+  }
+
+  // 7. Issues & Rectification Directives
   if (issues.length > 0) {
     if (currentY > 230) { doc.addPage(); currentY = 20; }
 
