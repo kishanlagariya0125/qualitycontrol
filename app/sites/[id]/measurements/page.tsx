@@ -42,7 +42,7 @@ export default async function SiteMeasurementsPage({ params }: SiteMeasurementsP
             <Ruler className="h-4 w-4 text-blue-600" /> Measurement Comparison Matrix
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="mobile-scroll-x p-0">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 border-b font-semibold text-slate-700">
               <tr>

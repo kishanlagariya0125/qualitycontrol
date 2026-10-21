@@ -87,7 +87,7 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             {user && user.role !== 'VIEWER' && (
               <>
                 <Button asChild size="sm" variant="outline" className="bg-white/10 text-white border-white/30 hover:bg-white/20 text-xs font-bold rounded-xl">
@@ -106,7 +106,7 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
         </div>
 
         {/* Date Row */}
-        <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-blue-200 font-medium">
+        <div className="mt-4 flex flex-col items-start gap-1 border-t border-white/15 pt-3 text-xs font-medium text-blue-200 sm:flex-row sm:items-center sm:justify-between">
           <div>First Inspection: <strong className="text-white font-bold">{formatDate(site.first_inspection_date)}</strong></div>
           <div>Last Inspection: <strong className="text-white font-bold">{formatDate(site.last_inspection_date)}</strong></div>
         </div>
@@ -212,7 +212,7 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
 
         {/* TAB 2: VISITS */}
         <TabsContent value="visits" className="pt-4 space-y-3">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
             <h3 className="font-bold text-[#2A3547] text-sm">Site Visit History Log</h3>
             <Button asChild size="sm" className="bg-[#5D87FF] hover:bg-[#4570EA] text-white text-xs font-bold rounded-xl">
               <Link href={`/sites/${id}/visits/new`}>+ Add New Visit</Link>
@@ -288,7 +288,7 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
             <CardHeader className="pb-3 border-b border-[#EAEFF4]">
               <CardTitle className="text-sm font-bold text-[#2A3547]">Measurement History & Visit Comparison</CardTitle>
             </CardHeader>
-            <CardContent className="p-0">
+          <CardContent className="mobile-scroll-x p-0">
               <table className="w-full text-xs text-left">
                 <thead className="bg-[#F8FAFC] border-b border-[#EAEFF4] font-bold text-[#2A3547]">
                   <tr>
@@ -323,7 +323,7 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
             <CardHeader className="pb-3 border-b border-[#EAEFF4]">
               <CardTitle className="text-sm font-bold text-[#2A3547]">Quality Tests Record</CardTitle>
             </CardHeader>
-            <CardContent className="p-0">
+          <CardContent className="mobile-scroll-x p-0">
               <table className="w-full text-xs text-left">
                 <thead className="bg-[#F8FAFC] border-b border-[#EAEFF4] font-bold text-[#2A3547]">
                   <tr>
@@ -383,8 +383,8 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
         <TabsContent value="reports" className="pt-4 space-y-3">
           <div className="space-y-3">
             {reports.map((r) => (
-              <Card key={r.id} className="modernize-card p-4 flex items-center justify-between text-xs">
-                <div className="space-y-1">
+              <Card key={r.id} className="modernize-card flex flex-col items-start justify-between gap-3 p-4 text-xs sm:flex-row sm:items-center">
+                <div className="min-w-0 space-y-1">
                   <div className="font-bold text-[#2A3547]">{r.title}</div>
                   <div className="text-[#5A6A85]">Generated on {formatDate(r.generated_at)} by {r.generator_name || 'QC Officer'}</div>
                 </div>
@@ -402,8 +402,8 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
         <TabsContent value="documents" className="pt-4 space-y-3">
           <div className="space-y-3">
             {documents.map((d) => (
-              <Card key={d.id} className="modernize-card p-4 flex items-center justify-between text-xs">
-                <div className="space-y-1">
+              <Card key={d.id} className="modernize-card flex flex-col items-start justify-between gap-3 p-4 text-xs sm:flex-row sm:items-center">
+                <div className="min-w-0 space-y-1">
                   <div className="font-bold text-[#2A3547] flex items-center gap-1.5">
                     <Paperclip className="h-3.5 w-3.5 text-[#5D87FF]" /> {d.title}
                   </div>

@@ -326,6 +326,40 @@ export interface LabTestRequest {
   visit_number?: number;
 }
 
+export interface LabReportReading {
+  parameter_code: string;
+  raw_value: string | null;
+  raw_unit: string | null;
+  normalized_value: number | null;
+  normalized_unit: string | null;
+  value_text: string | null;
+  value_boolean: boolean | null;
+  revision_no: number;
+  created_at: string;
+}
+
+export interface LabReportCalculation {
+  formulaKey: string;
+  formulaVersion: string;
+  inputs: Record<string, unknown>;
+  outputs: Record<string, unknown>;
+  breakdown: string | null;
+}
+
+export interface LabReportEvaluation {
+  status: string;
+  results: Array<Record<string, unknown>>;
+  remarks: string | null;
+  evaluatedAt: string;
+}
+
+export interface LabReportRequest extends LabTestRequest {
+  readings: LabReportReading[];
+  criteria: LabCriterion[];
+  calculation: LabReportCalculation | null;
+  evaluation: LabReportEvaluation | null;
+}
+
 export type IssueSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export type IssueStatus = 'OPEN' | 'RECTIFICATION_REQUIRED' | 'REINSPECTION_REQUIRED' | 'VERIFIED' | 'CLOSED';
 

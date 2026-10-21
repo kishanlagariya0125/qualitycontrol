@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/navbar';
@@ -22,6 +22,12 @@ export const metadata: Metadata = {
   description: 'Civil Engineering Quality Control Site Inspection & Monitoring System - Quality Control Sub-Division, Jamnagar, Gujarat',
 };
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
 export default async function RootLayout({
   children,
 }: {
@@ -35,7 +41,7 @@ export default async function RootLayout({
         <Navbar user={user} />
         <div className="flex-1 flex min-h-0 w-full items-start">
           <Sidebar user={user} />
-          <main className="min-w-0 flex-1 p-4 md:p-6 lg:p-8 max-w-7xl mx-auto w-full pb-20 md:pb-8">
+          <main className="min-w-0 flex-1 w-full max-w-7xl mx-auto p-3 sm:p-4 md:p-6 lg:p-8 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8">
             {children}
           </main>
         </div>

@@ -46,11 +46,11 @@ export default async function SitePhotosPage({ params, searchParams }: SitePhoto
         </div>
 
         {/* Category Filter */}
-        <form method="GET" className="flex items-center gap-2">
+        <form method="GET" className="flex w-full items-center gap-2 sm:w-auto">
           <select
             name="category"
             defaultValue={selectedCategory}
-            className="bg-white border border-slate-300 text-xs rounded-md px-3 py-1.5 text-slate-800"
+            className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 sm:flex-none"
           >
             <option value="ALL">All Categories</option>
             {photoCategories.map((cat) => (
@@ -68,7 +68,7 @@ export default async function SitePhotosPage({ params, searchParams }: SitePhoto
           No inspection photos uploaded for the selected category.
         </Card>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
           {photos.map((p) => (
             <Card key={p.id} className="border-slate-200 bg-white overflow-hidden group">
               <div className="aspect-square bg-slate-100 relative">

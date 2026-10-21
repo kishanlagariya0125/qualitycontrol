@@ -44,7 +44,7 @@ export default async function SiteTestsPage({ params }: SiteTestsPageProps) {
             <FileCheck2 className="h-4 w-4 text-emerald-600" /> Laboratory & Field Quality Tests
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="mobile-scroll-x p-0">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 border-b font-semibold text-slate-700">
               <tr>
@@ -81,7 +81,7 @@ export default async function SiteTestsPage({ params }: SiteTestsPageProps) {
           <CardTitle className="text-sm font-bold text-slate-900 flex items-center gap-2"><FlaskConical className="h-4 w-4 text-blue-600" /> Material testing requests</CardTitle>
           <Button asChild size="sm"><Link href={`/laboratory/new`}><Plus className="mr-1 h-3.5 w-3.5" /> New request</Link></Button>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="mobile-scroll-x p-0">
           <table className="w-full text-xs text-left"><thead className="bg-slate-50 border-b font-semibold text-slate-700"><tr><th className="p-3">Request</th><th className="p-3">Sample / material</th><th className="p-3">Test</th><th className="p-3">Status</th><th className="p-3">Evidence</th></tr></thead><tbody className="divide-y">
             {labRequests.map((request) => <tr key={request.id}><td className="p-3 font-mono"><Link className="text-blue-700 hover:underline" href={`/laboratory/requests/${request.id}`}>{request.request_code}</Link></td><td className="p-3">{request.sample_code}<br /><span className="text-slate-500">{request.material_description}</span></td><td className="p-3 font-semibold">{request.test_name}</td><td className="p-3">{request.status.replaceAll('_', ' ')}</td><td className="p-3 font-semibold">{request.evidence_status || 'CUSTOM / UNCLASSIFIED'}</td></tr>)}
             {labRequests.length === 0 && <tr><td colSpan={5} className="p-5 text-center text-slate-500">No new laboratory requests for this site.</td></tr>}

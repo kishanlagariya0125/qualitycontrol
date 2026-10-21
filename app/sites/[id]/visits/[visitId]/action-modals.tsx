@@ -21,7 +21,7 @@ import { generatePDFReport } from '@/lib/pdf-generator';
 import { recordReportAction } from '@/app/actions/reports';
 import { issueSeverities } from '@/lib/validations';
 import { formatIssueSeverity } from '@/lib/format';
-import { SiteVisit, InspectionChecklist, InspectionObservation, Measurement, QualityTest, Issue, LabTestRequest } from '@/lib/types';
+import { SiteVisit, InspectionChecklist, InspectionObservation, Measurement, QualityTest, Issue, LabReportRequest } from '@/lib/types';
 import { FileDown, PlusCircle, Camera, Ruler, FileCheck2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { PhotoUploadForm } from '@/components/photos/photo-upload-form';
@@ -37,7 +37,7 @@ interface ActionModalsProps {
   measurements: Measurement[];
   tests: QualityTest[];
   issues: Issue[];
-  labRequests: LabTestRequest[];
+  labReportRequests: LabReportRequest[];
   labCatalogue: LabCatalogue;
 }
 
@@ -50,7 +50,7 @@ export function ActionModals({
   measurements,
   tests,
   issues,
-  labRequests,
+  labReportRequests,
   labCatalogue,
 }: ActionModalsProps) {
   const [obsOpen, setObsOpen] = useState(false);
@@ -86,7 +86,7 @@ export function ActionModals({
         observations,
         measurements,
         tests,
-        labRequests,
+        labRequests: labReportRequests,
         issues,
         officerName: visit.officer_name || 'Er. D. M. Solanki (QC Officer)',
       });
@@ -188,7 +188,7 @@ export function ActionModals({
               <Label htmlFor="parameter">Parameter Name *</Label>
               <Input id="parameter" name="parameter" required placeholder="e.g. Lining Thickness / Apron RL" className="text-xs" />
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <div className="space-y-1">
                 <Label htmlFor="referenceValue">Reference</Label>
                 <Input id="referenceValue" name="referenceValue" type="number" step="0.01" className="text-xs" />
@@ -284,7 +284,7 @@ export function ActionModals({
               <Label htmlFor="title">Issue Title *</Label>
               <Input id="title" name="title" required placeholder="e.g. Crack in downstream apron" className="text-xs" />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="severity">Severity</Label>
                 <select id="severity" name="severity" className="w-full border rounded p-1.5 text-xs bg-slate-50">

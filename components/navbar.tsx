@@ -44,18 +44,18 @@ export function Navbar({ user }: NavbarProps) {
   return (
     <header className="sticky top-0 z-40 w-full shadow-xs bg-white">
       {/* Modernize Header Bar */}
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-4 border-b border-[#EAEFF4]">
+      <div className="container mx-auto flex h-16 min-w-0 items-center justify-between gap-2 border-b border-[#EAEFF4] px-3 sm:gap-4 sm:px-4">
         {/* Brand & Logo */}
-        <div className="flex items-center gap-3">
-          <Link href="/dashboard" className="flex items-center gap-3 group">
-            <div className="h-10 w-10 rounded-xl bg-[#5D87FF] text-white flex items-center justify-center font-bold shadow-md group-hover:bg-[#4570EA] transition-colors">
+        <div className="min-w-0 flex-1">
+          <Link href="/dashboard" className="group flex min-w-0 items-center gap-2 sm:gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#5D87FF] font-bold text-white shadow-md transition-colors group-hover:bg-[#4570EA] sm:h-10 sm:w-10">
               <Building2 className="h-6 w-6" />
             </div>
-            <div>
-              <div className="font-extrabold text-[#2A3547] text-lg leading-tight tracking-tight group-hover:text-[#5D87FF] transition-colors">
+            <div className="min-w-0">
+              <div className="truncate text-base font-extrabold leading-tight tracking-tight text-[#2A3547] transition-colors group-hover:text-[#5D87FF] sm:text-lg">
                 MODERNIZE <span className="text-[#5D87FF] font-bold">QC</span>
               </div>
-              <div className="text-[10px] text-[#5A6A85] font-semibold tracking-wider uppercase">
+              <div className="hidden truncate text-[10px] font-semibold uppercase tracking-wider text-[#5A6A85] sm:block">
                 Site Inspection & Quality Monitoring
               </div>
             </div>
@@ -63,7 +63,7 @@ export function Navbar({ user }: NavbarProps) {
         </div>
 
         {/* Header Action Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           {/* Quick Create Site Button */}
           {user && (user.role === 'ADMIN' || user.role === 'OFFICER') && (
             <Button asChild size="sm" className="hidden sm:inline-flex bg-[#5D87FF] hover:bg-[#4570EA] text-white font-semibold shadow-xs rounded-lg text-xs px-3.5">
@@ -82,7 +82,7 @@ export function Navbar({ user }: NavbarProps) {
                 <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#FA896B] ring-2 ring-white animate-pulse" />
               </div>
             </PopoverTrigger>
-            <PopoverContent className="w-80 p-0 rounded-xl border-[#EAEFF4] shadow-xl" align="end">
+            <PopoverContent className="w-[calc(100vw-1.5rem)] max-w-80 rounded-xl border-[#EAEFF4] p-0 shadow-xl" align="end">
               <div className="p-3.5 border-b border-[#EAEFF4] bg-[#F8FAFC] flex items-center justify-between rounded-t-xl">
                 <div className="font-bold text-sm text-[#2A3547]">Division Notifications</div>
                 <span className="text-[11px] bg-[#ECF2FF] text-[#5D87FF] px-2 py-0.5 rounded-full font-bold">3 Unread</span>
@@ -106,8 +106,8 @@ export function Navbar({ user }: NavbarProps) {
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger>
-                <div className="flex items-center gap-2.5 p-1 pr-3 rounded-full hover:bg-[#F4F7FB] transition-colors cursor-pointer border border-[#EAEFF4]">
-                  <div className="h-8 w-8 rounded-full bg-[#ECF2FF] text-[#5D87FF] flex items-center justify-center font-bold text-sm border border-[#5D87FF]/30">
+                <div className="flex items-center gap-2 rounded-full border border-[#EAEFF4] p-1 pr-1 transition-colors hover:bg-[#F4F7FB] sm:gap-2.5 sm:pr-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#5D87FF]/30 bg-[#ECF2FF] text-sm font-bold text-[#5D87FF]">
                     {user.fullName.charAt(0)}
                   </div>
                   <div className="hidden lg:block text-left">
@@ -158,7 +158,7 @@ export function Navbar({ user }: NavbarProps) {
 
       {/* Mobile Menu Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-[#EAEFF4] bg-white px-4 pt-2 pb-4 space-y-1.5 shadow-xl">
+        <div className="max-h-[calc(100svh-4rem)] space-y-1.5 overflow-y-auto border-b border-[#EAEFF4] bg-white px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 shadow-xl sm:px-4 md:hidden">
           <Link
             href="/dashboard"
             onClick={() => setMobileMenuOpen(false)}

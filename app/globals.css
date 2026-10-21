@@ -153,3 +153,29 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #5D87FF;
 }
+
+/* Keep dense data views usable on phones without shrinking the page below the viewport. */
+.mobile-scroll-x {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 767px) {
+  h1, h2, h3 {
+    overflow-wrap: anywhere;
+  }
+
+  input, select, textarea, button, a {
+    max-width: 100%;
+  }
+
+  input, select, textarea {
+    font-size: 16px;
+  }
+
+  .mobile-scroll-x > table {
+    min-width: 640px;
+  }
+}

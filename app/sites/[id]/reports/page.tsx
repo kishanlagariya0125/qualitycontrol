@@ -41,8 +41,8 @@ export default async function SiteReportsPage({ params }: SiteReportsPageProps) 
           <Card className="p-8 text-center text-xs text-slate-500">No inspection reports generated yet for this site.</Card>
         ) : (
           reports.map((r) => (
-            <Card key={r.id} className="border-slate-200 bg-white p-4 flex items-center justify-between text-xs">
-              <div className="space-y-1">
+            <Card key={r.id} className="flex flex-col items-start justify-between gap-3 border-slate-200 bg-white p-4 text-xs sm:flex-row sm:items-center">
+              <div className="min-w-0 space-y-1">
                 <div className="font-bold text-slate-900 text-sm flex items-center gap-2">
                   <FileText className="h-4 w-4 text-blue-700" /> {r.title}
                 </div>

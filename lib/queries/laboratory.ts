@@ -1,5 +1,5 @@
 import { getMany, getOne, transaction } from '@/lib/db';
-import { LabCriterion, LabParameter, LabSample, LabTestRequest, MaterialCategory, MaterialType, Site, SiteVisit, TestDefinition } from '@/lib/types';
+import { LabCriterion, LabParameter, LabReportRequest, LabSample, LabTestRequest, MaterialCategory, MaterialType, Site, SiteVisit, TestDefinition } from '@/lib/types';
 import { calculate, CalculationKey } from '@/lib/lab/calculations';
 import { convertUnit, isSupportedUnit } from '@/lib/lab/units';
 import { evaluateAcceptance } from '@/lib/lab/acceptance';
@@ -66,6 +66,28 @@ export async function getLabRequests(siteId?: string, limit = 100, visitId?: str
     WHERE ($1::uuid IS NULL OR r.site_id = $1::uuid)
       AND ($3::uuid IS NULL OR r.visit_id = $3::uuid)
     ORDER BY r.created_at DESC LIMIT $2`, [siteId || null, limit, visitId || null]);
+}
+
+export async function getLabReportRequests(visitId: string): Promise<LabReportRequest[]> {
+  return getMany<LabReportRequest>(`SELECT r.*, s.sample_code, s.material_description,
+      d.name AS test_name, d.code AS test_code, d.verification_status, d.evidence_status,
+      si.site_name, si.site_code, v.visit_number,
+      COALESCE((SELECT jsonb_agg(to_jsonb(o) ORDER BY o.parameter_code, o.revision_no, o.created_at)
+        FROM test_observations o WHERE o.test_request_id = r.id), '[]'::jsonb) AS readings,
+      COALESCE((SELECT criteria FROM test_criteria_snapshots cs WHERE cs.test_request_id = r.id), '[]'::jsonb) AS criteria,
+      (SELECT jsonb_build_object('formulaKey', c.formula_key, 'formulaVersion', c.formula_version,
+        'inputs', c.inputs, 'outputs', c.outputs, 'breakdown', c.calculation_breakdown)
+        FROM test_calculations c WHERE c.test_request_id = r.id ORDER BY c.calculated_at DESC LIMIT 1) AS calculation,
+      (SELECT jsonb_build_object('status', e.status, 'results', e.results, 'remarks', e.remarks, 'evaluatedAt', e.evaluated_at)
+        FROM test_evaluations e WHERE e.test_request_id = r.id ORDER BY e.evaluated_at DESC LIMIT 1) AS evaluation
+    FROM test_requests r
+    JOIN material_samples s ON s.id = r.sample_id
+    JOIN test_definition_versions dv ON dv.id = r.definition_version_id
+    JOIN test_definitions d ON d.id = dv.test_definition_id
+    JOIN sites si ON si.id = r.site_id
+    LEFT JOIN site_visits v ON v.id = r.visit_id
+    WHERE r.visit_id = $1
+    ORDER BY r.created_at DESC`, [visitId]);
 }
 
 export async function getLabSamples(siteId?: string, limit = 100): Promise<LabSample[]> {

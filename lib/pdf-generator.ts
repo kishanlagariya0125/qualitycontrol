@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { SiteVisit, InspectionChecklist, InspectionObservation, Measurement, QualityTest, Issue, LabTestRequest } from '@/lib/types';
+import { SiteVisit, InspectionChecklist, InspectionObservation, Measurement, QualityTest, Issue, LabCriterion, LabReportRequest } from '@/lib/types';
 import { formatDate, formatSiteLocation, formatStructureType, formatChecklistResult } from '@/lib/format';
 
 export interface PDFReportData {
@@ -25,12 +25,55 @@ export interface PDFReportData {
   observations: InspectionObservation[];
   measurements: Measurement[];
   tests: QualityTest[];
-  labRequests?: Array<Pick<LabTestRequest, 'request_code' | 'sample_code' | 'material_description' | 'test_name' | 'status' | 'evidence_status'>>;
+  labRequests?: LabReportRequest[];
   issues: Issue[];
   officerName: string;
 }
 
 type PDFDocument = jsPDF & { lastAutoTable: { finalY: number } };
+
+function displayValue(value: unknown, fallback = '—'): string {
+  if (value === null || value === undefined || value === '') return fallback;
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+}
+
+function formatReading(reading: LabReportRequest['readings'][number]): string {
+  if (reading.raw_value !== null && reading.raw_value !== undefined && reading.raw_value !== '') {
+    return `${reading.raw_value}${reading.raw_unit ? ` ${reading.raw_unit}` : ''}`;
+  }
+  if (reading.value_text) return reading.value_text;
+  if (reading.value_boolean !== null && reading.value_boolean !== undefined) return reading.value_boolean ? 'true' : 'false';
+  return '—';
+}
+
+function formatNormalizedReading(reading: LabReportRequest['readings'][number]): string {
+  if (reading.normalized_value !== null && reading.normalized_value !== undefined) {
+    return `${reading.normalized_value}${reading.normalized_unit ? ` ${reading.normalized_unit}` : ''}`;
+  }
+  if (reading.value_text) return reading.value_text;
+  if (reading.value_boolean !== null && reading.value_boolean !== undefined) return reading.value_boolean ? 'true' : 'false';
+  return '—';
+}
+
+function formatCriterion(criterion: LabCriterion | undefined): string {
+  if (!criterion) return 'No criterion captured';
+  const rule = criterion.criterionText || [
+    criterion.operator || '',
+    criterion.minimum !== null && criterion.minimum !== undefined ? `min ${criterion.minimum}` : '',
+    criterion.maximum !== null && criterion.maximum !== undefined ? `max ${criterion.maximum}` : '',
+    criterion.expectedText ? `expected ${criterion.expectedText}` : '',
+  ].filter(Boolean).join(' ');
+  const evidence = criterion.evidenceStatus || (criterion.verified ? 'VERIFIED' : 'UNVERIFIED');
+  return `${rule || 'No evaluation rule'} [${evidence}]${criterion.sourceReference ? `\nSource: ${criterion.sourceReference}` : ''}`;
+}
+
+function formatEvaluation(result: Record<string, unknown> | undefined, overallStatus: string | undefined): string {
+  if (!result) return overallStatus ? overallStatus.replaceAll('_', ' ') : 'NOT EVALUATED';
+  const status = displayValue(result.status, overallStatus || 'NOT EVALUATED').replaceAll('_', ' ');
+  const reason = result.reason ? `\n${displayValue(result.reason)}` : '';
+  return `${status}${reason}`;
+}
 
 export function generatePDFReport(data: PDFReportData): jsPDF {
   const { site, visit, checklists, observations, measurements, tests, labRequests = [], issues, officerName } = data;
@@ -249,6 +292,75 @@ export function generatePDFReport(data: PDFReportData): jsPDF {
     });
 
     currentY = typedDoc.lastAutoTable.finalY + 8;
+
+    labRequests.forEach((request) => {
+      if (currentY > 245) { doc.addPage(); currentY = 20; }
+
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(15, 60, 120);
+      doc.text(`${request.request_code} - ${request.test_name || 'Laboratory test'}`, 15, currentY);
+      currentY += 4;
+
+      const criteria = request.criteria || [];
+      const evaluationResults = request.evaluation?.results || [];
+      const readingBody = request.readings.length > 0
+        ? request.readings.map((reading) => {
+          const criterion = criteria.find((item) => item.parameterCode === reading.parameter_code);
+          const evaluation = evaluationResults.find((item) => String(item.parameterCode || '') === reading.parameter_code);
+          return [
+            reading.parameter_code,
+            `${formatReading(reading)}\nRevision ${reading.revision_no}`,
+            formatNormalizedReading(reading),
+            formatCriterion(criterion),
+            formatEvaluation(evaluation, request.evaluation?.status),
+          ];
+        })
+        : [['—', 'No readings recorded', '—', '—', request.evaluation?.status?.replaceAll('_', ' ') || 'NOT EVALUATED']];
+
+      autoTable(doc, {
+        startY: currentY,
+        head: [['Parameter', 'Recorded reading', 'Normalized reading', 'Criterion / evidence', 'Evaluation']],
+        body: readingBody,
+        theme: 'grid',
+        headStyles: { fillColor: [226, 237, 252], textColor: [15, 60, 120], fontStyle: 'bold' },
+        styles: { fontSize: 6.5, cellPadding: 1.5, overflow: 'linebreak' },
+        columnStyles: {
+          0: { cellWidth: 28, fontStyle: 'bold' },
+          1: { cellWidth: 35 },
+          2: { cellWidth: 32 },
+          3: { cellWidth: 50 },
+          4: { cellWidth: 35, fontStyle: 'bold' },
+        },
+      });
+      currentY = typedDoc.lastAutoTable.finalY + 3;
+
+      if (request.calculation) {
+        doc.setFontSize(7.5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(50, 50, 50);
+        doc.text(`Calculation: ${request.calculation.formulaKey} v${request.calculation.formulaVersion}`, 15, currentY);
+        currentY += 3.5;
+        if (request.calculation.breakdown) {
+          doc.text(`Method: ${request.calculation.breakdown}`, 15, currentY, { maxWidth: pageWidth - 30 });
+          currentY += 3.5;
+        }
+        doc.text(`Outputs: ${displayValue(request.calculation.outputs)}`, 15, currentY, { maxWidth: pageWidth - 30 });
+        currentY += 4;
+      }
+
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(50, 50, 50);
+      doc.text(`Overall evaluation: ${request.evaluation?.status?.replaceAll('_', ' ') || 'NOT EVALUATED'}`, 15, currentY);
+      currentY += 3.5;
+      if (request.evaluation?.remarks) {
+        doc.setFont('helvetica', 'normal');
+        doc.text(`Evaluation remarks: ${request.evaluation.remarks}`, 15, currentY, { maxWidth: pageWidth - 30 });
+        currentY += 4;
+      }
+      currentY += 3;
+    });
   }
 
   // 7. Issues & Rectification Directives
@@ -258,7 +370,7 @@ export function generatePDFReport(data: PDFReportData): jsPDF {
     doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 60, 120);
-    doc.text('6. IDENTIFIED DEFECTS & ISSUES LOGGED', 15, currentY);
+    doc.text('7. IDENTIFIED DEFECTS & ISSUES LOGGED', 15, currentY);
     currentY += 4;
 
     const issueBody = issues.map((iss) => [

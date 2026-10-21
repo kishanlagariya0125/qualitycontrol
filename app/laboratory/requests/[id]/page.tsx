@@ -60,7 +60,7 @@ export default async function LaboratoryRequestPage({ params }: { params: Promis
         <CardContent className="space-y-4">
           <CriteriaOverrideForm requestId={id} parameters={parameters} criteria={criteria} />
           <ResultEntryForm requestId={id} parameters={parameters} criteria={criteria} formulaKey={request.formula_key} />
-          <div className="overflow-x-auto">
+          <div className="mobile-scroll-x">
             <table className="w-full text-left text-xs">
               <thead className="border-b bg-slate-50"><tr><th className="p-3">Parameter</th><th className="p-3">Raw value</th><th className="p-3">Unit</th><th className="p-3">Revision</th><th className="p-3">Recorded</th></tr></thead>
               <tbody className="divide-y">

@@ -33,21 +33,21 @@ export default async function SettingsPage() {
             <CardDescription className="text-xs text-[#5A6A85]">Active session details & authorization level</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-xs pt-4">
-            <div className="flex justify-between py-1.5 border-b border-[#EAEFF4]">
+            <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 border-b border-[#EAEFF4] py-1.5">
               <span className="text-[#5A6A85]">Full Name:</span>
               <strong className="text-[#2A3547]">{user?.fullName || 'Er. D. M. Solanki'}</strong>
             </div>
-            <div className="flex justify-between py-1.5 border-b border-[#EAEFF4]">
+            <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 border-b border-[#EAEFF4] py-1.5">
               <span className="text-[#5A6A85]">Official Email:</span>
               <strong className="text-[#2A3547] font-mono">{user?.email || 'officer.jamnagar@narmada.gujarat.gov.in'}</strong>
             </div>
-            <div className="flex justify-between py-1.5 border-b border-[#EAEFF4]">
+            <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 border-b border-[#EAEFF4] py-1.5">
               <span className="text-[#5A6A85]">Role Privilege:</span>
               <span className="bg-[#ECF2FF] text-[#5D87FF] px-2.5 py-0.5 rounded-full text-xs font-bold border border-[#5D87FF]/20">
                 {user?.role || 'OFFICER'}
               </span>
             </div>
-            <div className="flex justify-between py-1.5">
+            <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-1.5">
               <span className="text-[#5A6A85]">Designation:</span>
               <strong className="text-[#2A3547]">{user?.designation || 'Deputy Executive Engineer (QC)'}</strong>
             </div>

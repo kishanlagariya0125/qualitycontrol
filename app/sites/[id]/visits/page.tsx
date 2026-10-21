@@ -25,7 +25,7 @@ export default async function SiteVisitsPage({ params }: SiteVisitsPageProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
           <Button asChild variant="outline" size="icon" className="h-8 w-8 text-slate-700">
             <Link href={`/sites/${id}`}>

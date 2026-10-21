@@ -51,14 +51,14 @@ export default async function DashboardPage() {
             Civil Engineering Site Inspection, Technical Auditing & Defect Management Dashboard
           </p>
         </div>
-        <div className="flex items-center gap-2.5 shrink-0">
-          <Button asChild className="bg-white text-[#5D87FF] hover:bg-blue-50 font-bold text-xs shadow-xs px-4">
+        <div className="flex w-full shrink-0 flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+          <Button asChild className="w-full bg-white px-4 text-xs font-bold text-[#5D87FF] shadow-xs hover:bg-blue-50 sm:w-auto">
             <Link href="/sites/new">
               <PlusCircle className="h-4 w-4 mr-1.5" />
               Create Site Record
             </Link>
           </Button>
-          <Button asChild variant="outline" className="bg-white/10 text-white border-white/30 hover:bg-white/20 text-xs font-semibold">
+          <Button asChild variant="outline" className="w-full bg-white/10 text-xs font-semibold text-white border-white/30 hover:bg-white/20 sm:w-auto">
             <Link href="/map">
               <MapPin className="h-4 w-4 mr-1.5 text-blue-200" />
               Division Map
@@ -132,7 +132,7 @@ export default async function DashboardPage() {
         <div className="lg:col-span-2 space-y-6">
           {/* Recent Site Inspections */}
           <Card className="modernize-card overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-[#EAEFF4]">
+            <CardHeader className="flex flex-col items-start gap-2 border-b border-[#EAEFF4] pb-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle className="text-base font-bold text-[#2A3547] flex items-center gap-2">
                   <Layers className="h-4 w-4 text-[#5D87FF]" /> Recent Site Inspection Visits
@@ -147,7 +147,7 @@ export default async function DashboardPage() {
             </CardHeader>
             <CardContent className="p-0 divide-y divide-[#EAEFF4]">
               {recentInspections.map((v) => (
-                <div key={v.id} className="p-4 hover:bg-[#F8FAFC] transition-colors flex items-center justify-between gap-4">
+                <div key={v.id} className="flex flex-col items-start justify-between gap-3 p-4 transition-colors hover:bg-[#F8FAFC] sm:flex-row sm:items-center">
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-xs font-bold bg-[#ECF2FF] text-[#5D87FF] px-2 py-0.5 rounded-full border border-[#5D87FF]/20">
@@ -175,7 +175,7 @@ export default async function DashboardPage() {
 
           {/* Active Quality Defect Issues */}
           <Card className="modernize-card overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-[#EAEFF4]">
+            <CardHeader className="flex flex-col items-start gap-2 border-b border-[#EAEFF4] pb-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle className="text-base font-bold text-[#2A3547] flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 text-[#FA896B]" /> Active Defect Issues
@@ -194,7 +194,7 @@ export default async function DashboardPage() {
               ) : (
                 openIssues.map((iss) => (
                   <div key={iss.id} className="p-4 hover:bg-[#F8FAFC] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-1">
+                    <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-xs font-bold text-[#2A3547]">{iss.issue_code}</span>
                         <IssueSeverityBadge severity={iss.severity} />
@@ -230,8 +230,8 @@ export default async function DashboardPage() {
             </CardHeader>
             <CardContent className="p-0 divide-y divide-[#EAEFF4]">
               {upcomingVisits.map((uv) => (
-                <div key={uv.id} className="p-3.5 text-xs flex items-center justify-between hover:bg-[#F8FAFC]">
-                  <div>
+                <div key={uv.id} className="flex items-center justify-between gap-3 p-3.5 text-xs hover:bg-[#F8FAFC]">
+                  <div className="min-w-0">
                     <div className="font-bold text-[#2A3547]">{uv.site_name}</div>
                     <div className="text-[#5A6A85]">{uv.village} • Date: {formatDate(uv.next_inspection_date)}</div>
                   </div>
@@ -252,8 +252,8 @@ export default async function DashboardPage() {
             </CardHeader>
             <CardContent className="p-0 divide-y divide-[#EAEFF4]">
               {pendingTests.map((t) => (
-                <div key={t.id} className="p-3.5 text-xs flex items-center justify-between hover:bg-[#F8FAFC]">
-                  <div>
+                <div key={t.id} className="flex items-center justify-between gap-3 p-3.5 text-xs hover:bg-[#F8FAFC]">
+                  <div className="min-w-0">
                     <div className="font-bold text-[#2A3547]">{t.material} ({t.test_type})</div>
                     <div className="text-[#5A6A85]">{t.site_name} • Sample: {t.sample_id || 'N/A'}</div>
                   </div>

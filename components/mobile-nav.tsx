@@ -18,7 +18,7 @@ export function MobileNav() {
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-900 text-slate-300 border-t border-slate-800 h-16 flex items-center justify-around px-2 shadow-lg">
+    <nav className="fixed inset-x-0 bottom-0 z-50 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-start justify-around border-t border-slate-800 bg-slate-900 px-1 pb-[env(safe-area-inset-bottom)] text-slate-300 shadow-lg md:hidden">
       {items.map((item) => {
         const Icon = item.icon;
         const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
@@ -27,7 +27,7 @@ export function MobileNav() {
           <Link
             key={item.href}
             href={item.href}
-            className={`flex flex-col items-center justify-center w-full h-full py-1 text-[11px] font-medium transition-colors ${
+            className={`flex h-16 w-full flex-col items-center justify-center py-1 text-[10px] font-medium transition-colors sm:text-[11px] ${
               isActive ? 'text-blue-400 font-bold' : 'text-slate-400 hover:text-slate-200'
             }`}
           >

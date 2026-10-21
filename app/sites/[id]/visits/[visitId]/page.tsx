@@ -7,7 +7,7 @@ import { getMeasurementsBySiteId } from '@/lib/queries/measurements';
 import { getQualityTestsBySiteId } from '@/lib/queries/tests';
 import { getPhotos } from '@/lib/queries/photos';
 import { getIssuesBySiteId } from '@/lib/queries/issues';
-import { getLabCatalogue, getLabRequests } from '@/lib/queries/laboratory';
+import { getLabCatalogue, getLabReportRequests, getLabRequests } from '@/lib/queries/laboratory';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { VisitStatusBadge, ChecklistResultBadge, TestResultBadge, IssueSeverityBadge, IssueStatusBadge } from '@/components/status-badge';
@@ -50,16 +50,17 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
 
   const allIssues = await getIssuesBySiteId(siteId);
   const visitIssues = allIssues.filter((i) => i.visit_id === visitId);
-  const [labCatalogue, labRequests] = await Promise.all([
+  const [labCatalogue, labRequests, labReportRequests] = await Promise.all([
     getLabCatalogue(),
     getLabRequests(siteId, 100, visitId),
+    getLabReportRequests(visitId),
   ]);
 
   return (
     <div className="space-y-6">
       {/* Top Header & Breadcrumb */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 items-center gap-3">
           <Button asChild variant="outline" size="icon" className="h-8 w-8 text-slate-700">
             <Link href={`/sites/${siteId}`}>
               <ArrowLeft className="h-4 w-4" />
@@ -91,7 +92,7 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
           measurements={visitMeasurements}
           tests={visitTests}
           issues={visitIssues}
-          labRequests={labRequests}
+          labReportRequests={labReportRequests}
           labCatalogue={labCatalogue}
         />
       </div>
@@ -171,7 +172,7 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
             Database-driven checklist evaluation tailored to structure type
           </CardDescription>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="mobile-scroll-x p-0">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 border-b font-semibold text-slate-700">
               <tr>
@@ -212,7 +213,7 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
               <Ruler className="h-4 w-4 text-blue-600" /> Visit Measurements ({visitMeasurements.length})
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="mobile-scroll-x p-0">
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-50 border-b font-semibold text-slate-700">
                 <tr>
@@ -247,7 +248,7 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
               <FileCheck2 className="h-4 w-4 text-emerald-600" /> Quality Tests ({visitTests.length})
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="mobile-scroll-x p-0">
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-50 border-b font-semibold text-slate-700">
                 <tr>
@@ -284,7 +285,7 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
           </CardTitle>
           <CardDescription className="text-xs">Requests created for this visit can be opened here to enter readings and perform the evaluation.</CardDescription>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="mobile-scroll-x p-0">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 border-b font-semibold text-slate-700">
               <tr><th className="p-3">Request</th><th className="p-3">Sample / material</th><th className="p-3">Test</th><th className="p-3">Status</th><th className="p-3">Action</th></tr>
@@ -318,7 +319,7 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
             {visitPhotos.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500">No photos captured during this visit.</div>
             ) : (
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {visitPhotos.map((p) => (
                   <div key={p.id} className="relative rounded border overflow-hidden aspect-square bg-slate-100">
                     <Image fill src={p.file_url} unoptimized alt={p.description || 'Visit photo'} className="w-full h-full object-cover" sizes="(max-width: 768px) 33vw, 160px" />

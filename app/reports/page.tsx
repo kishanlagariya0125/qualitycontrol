@@ -12,7 +12,7 @@ export default async function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center border-b border-[#EAEFF4] pb-4">
+      <div className="flex flex-col items-start justify-between gap-3 border-b border-[#EAEFF4] pb-4 sm:flex-row sm:items-center">
         <div>
           <div className="text-xs font-bold text-[#5D87FF] uppercase tracking-wider">
             Official Quality Audit Archive
