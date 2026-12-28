@@ -31,7 +31,7 @@ interface SiteMapViewProps {
   unmappedSiteCount?: number;
 }
 
-const LeafletMap = dynamic(() => import('./leaflet-map').then((module) => module.LeafletMap), {
+const GoogleMap = dynamic(() => import('./google-map').then((module) => module.GoogleMap), {
   ssr: false,
   loading: () => <div className="flex min-h-[560px] items-center justify-center bg-slate-100 text-xs text-slate-500">Loading geographic map...</div>,
 });
@@ -101,10 +101,10 @@ export function SiteMapView({ sites, mappedSiteCount = sites.filter(hasCoordinat
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="modernize-card overflow-hidden bg-white lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between border-b border-[#EAEFF4] bg-[#F8FAFC] p-4">
-            <div><CardTitle className="flex items-center gap-2 text-sm font-extrabold text-[#2A3547]"><MapPin className="h-4 w-4 text-[#5D87FF]" /> Real Geographic Site Map</CardTitle><p className="mt-0.5 text-[11px] font-medium text-[#5A6A85]">OpenStreetMap basemap with stored site coordinates</p></div>
+            <div><CardTitle className="flex items-center gap-2 text-sm font-extrabold text-[#2A3547]"><MapPin className="h-4 w-4 text-[#5D87FF]" /> Real Geographic Site Map</CardTitle><p className="mt-0.5 text-[11px] font-medium text-[#5A6A85]">Google Maps basemap with stored site coordinates</p></div>
             <span className="rounded-full border border-[#5D87FF]/20 bg-[#ECF2FF] px-2.5 py-1 text-[11px] font-bold text-[#5D87FF]">{visibleMappedCount} mapped visible</span>
           </CardHeader>
-          <LeafletMap sites={filteredSites} selectedSiteId={selectedSite?.id || null} onSelectSite={setSelectedSiteId} />
+          <GoogleMap sites={filteredSites} selectedSiteId={selectedSite?.id || null} onSelectSite={setSelectedSiteId} />
         </Card>
 
         <Card className="modernize-card flex h-full flex-col bg-white">

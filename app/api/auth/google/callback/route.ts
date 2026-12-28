@@ -1,0 +1,99 @@
+import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
+import { getOne, query } from '@/lib/db';
+import { setSession, updateLastLogin } from '@/lib/auth';
+
+interface GoogleUserInfo {
+  sub?: string;
+  email?: string;
+  email_verified?: boolean;
+  name?: string;
+}
+
+function loginError(request: Request, message: string) {
+  const url = new URL('/login', request.url);
+  url.searchParams.set('error', message);
+  return NextResponse.redirect(url);
+}
+
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const code = url.searchParams.get('code');
+  const state = url.searchParams.get('state');
+  const cookieStore = await cookies();
+  const savedState = cookieStore.get('google_oauth_state')?.value;
+  const redirectUri = process.env.GOOGLE_REDIRECT_URI || new URL('/api/auth/google/callback', request.url).toString();
+
+  if (!code || !state || !savedState || state !== savedState) {
+    return loginError(request, 'Google sign-in could not be verified. Please try again.');
+  }
+
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  if (!clientId || !clientSecret) return loginError(request, 'Google sign-in is not configured.');
+
+  try {
+    const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code',
+      }),
+      cache: 'no-store',
+    });
+    if (!tokenResponse.ok) throw new Error(`Google token exchange failed with ${tokenResponse.status}`);
+    const tokens = await tokenResponse.json() as { access_token?: string };
+    if (!tokens.access_token) throw new Error('Google did not return an access token');
+
+    const userInfoResponse = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+      headers: { Authorization: `Bearer ${tokens.access_token}` },
+      cache: 'no-store',
+    });
+    if (!userInfoResponse.ok) throw new Error(`Google user info failed with ${userInfoResponse.status}`);
+    const googleUser = await userInfoResponse.json() as GoogleUserInfo;
+    const email = googleUser.email?.toLowerCase().trim();
+    if (!googleUser.sub || !email || googleUser.email_verified !== true) {
+      return loginError(request, 'Google did not return a verified email address.');
+    }
+
+    const user = await getOne<{
+      id: string;
+      email: string;
+      full_name: string;
+      role: 'ADMIN' | 'OFFICER' | 'VIEWER';
+      designation: string | null;
+      google_subject: string | null;
+    }>(
+      'SELECT id, email, full_name, role, designation, google_subject FROM users WHERE is_active = true AND (google_subject = $1 OR email = $2) LIMIT 1',
+      [googleUser.sub, email],
+    );
+
+    if (!user) {
+      return loginError(request, 'This Google account is not authorized for the QC Inspection System.');
+    }
+
+    if (!user.google_subject) {
+      await query('UPDATE users SET google_subject = $1, updated_at = NOW() WHERE id = $2', [googleUser.sub, user.id]);
+    }
+
+    await setSession({
+      id: user.id,
+      email: user.email,
+      fullName: user.full_name,
+      role: user.role,
+      designation: user.designation || undefined,
+    });
+    await updateLastLogin(user.id);
+
+    const response = NextResponse.redirect(new URL('/dashboard', request.url));
+    response.cookies.delete('google_oauth_state');
+    return response;
+  } catch (error: unknown) {
+    console.error('Google OAuth callback error:', error);
+    return loginError(request, 'Google sign-in failed. Please try again.');
+  }
+}

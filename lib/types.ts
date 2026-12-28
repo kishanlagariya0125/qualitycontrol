@@ -4,6 +4,7 @@ export interface User {
   id: string;
   email: string;
   password_hash: string;
+  google_subject?: string | null;
   full_name: string;
   role: 'ADMIN' | 'OFFICER' | 'VIEWER';
   designation: string | null;
@@ -485,4 +486,5 @@ export interface TimelineEvent {
 export type ActionState = {
   error?: string;
   success?: boolean;
+  message?: string;
 };

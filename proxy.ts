@@ -1,7 +1,7 @@
 import { jwtVerify } from 'jose';
 import { NextRequest, NextResponse } from 'next/server';
 
-const publicPaths = new Set(['/login', '/favicon.ico']);
+const publicPaths = new Set(['/login', '/forgot-password', '/favicon.ico']);
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

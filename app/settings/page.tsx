@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { User as UserIcon, Database, CheckSquare, Settings as SettingsIcon } from 'lucide-react';
 import { structureTypes } from '@/lib/validations';
 import { formatStructureType } from '@/lib/format';
+import { ChangePasswordForm } from '@/components/change-password-form';
 
 export default async function SettingsPage() {
   const user = await requireAuth();
@@ -53,6 +54,8 @@ export default async function SettingsPage() {
             </div>
           </CardContent>
         </Card>
+
+        <ChangePasswordForm />
 
         {/* Database Architecture */}
         <Card className="modernize-card">

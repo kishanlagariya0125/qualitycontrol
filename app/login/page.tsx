@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useActionState } from 'react';
+import Link from 'next/link';
 import { loginAction } from '@/app/actions/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ShieldCheck, Building2, Lock, Mail, KeyRound } from 'lucide-react';
+import { ShieldCheck, Building2, Lock, Mail } from 'lucide-react';
 
 export default function LoginPage() {
   const [state, formAction, isPending] = useActionState(loginAction, null);
@@ -62,6 +63,9 @@ export default function LoginPage() {
                   className="pl-9 bg-[#F8FAFC] border-[#EAEFF4] text-[#2A3547] text-xs rounded-xl focus:border-[#5D87FF]"
                 />
               </div>
+              <div className="flex justify-end">
+                <Link href="/forgot-password" className="text-[11px] font-semibold text-[#5D87FF] hover:underline">Forgot password?</Link>
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -75,7 +79,6 @@ export default function LoginPage() {
                   name="password"
                   type="password"
                   placeholder="••••••••"
-                  defaultValue="system"
                   required
                   className="pl-9 bg-[#F8FAFC] border-[#EAEFF4] text-[#2A3547] text-xs rounded-xl focus:border-[#5D87FF]"
                 />
@@ -91,26 +94,15 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          {/* Demo Login Shortcuts */}
-          <div className="mt-6 pt-4 border-t border-[#EAEFF4] text-xs">
-            <div className="font-bold text-[#5D87FF] mb-2 flex items-center gap-1.5">
-              <KeyRound className="h-3.5 w-3.5 text-[#5D87FF]" /> Demo Credentials (Password: <code className="text-[#FA896B] font-bold">system</code>)
-            </div>
-            <div className="space-y-1.5 text-[11px] text-[#2A3547] bg-[#ECF2FF]/60 p-3 rounded-xl border border-[#5D87FF]/20">
-              <div className="flex justify-between">
-                <span className="text-[#5A6A85]">Officer (Full Access):</span>
-                <span className="font-mono font-bold text-[#5D87FF]">officer.jamnagar@narmada.gujarat.gov.in</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#5A6A85]">Admin:</span>
-                <span className="font-mono font-bold text-[#5D87FF]">admin@narmada.gujarat.gov.in</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#5A6A85]">Viewer (Read Only):</span>
-                <span className="font-mono font-bold text-[#5D87FF]">viewer.jamnagar@narmada.gujarat.gov.in</span>
-              </div>
-            </div>
+          <div className="my-5 flex items-center gap-3 text-[10px] font-semibold text-[#7C8FAC]">
+            <div className="h-px flex-1 bg-[#EAEFF4]" />
+            OR
+            <div className="h-px flex-1 bg-[#EAEFF4]" />
           </div>
+          <a href="/api/auth/google" className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#D9E1EC] bg-white text-xs font-bold text-[#2A3547] transition-colors hover:bg-[#F8FAFC]">
+            <span className="text-base font-extrabold text-[#4285F4]">G</span> Continue with Google
+          </a>
+
         </CardContent>
         <CardFooter className="text-center justify-center text-[10px] text-[#7C8FAC] border-t border-[#EAEFF4] py-3 font-semibold">
           Quality Control Sub-Division, Jamnagar • Government of Gujarat

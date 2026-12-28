@@ -14,7 +14,8 @@ import { uploadPhotoAction } from '@/app/actions/photos';
 import { formatPhotoCategory } from '@/lib/format';
 import { photoCategories } from '@/lib/validations';
 import type { PhotoLocationSource } from '@/lib/types';
-import type { LocationLookup } from '@/lib/geocoding';
+import { reverseGeocode, type LocationLookup } from '@/lib/google-maps';
+import { GooglePlaceSearch } from '@/components/location/google-place-search';
 
 const LocationPicker = dynamic(() => import('@/components/location/location-picker').then((module) => module.LocationPicker), { ssr: false });
 
@@ -79,9 +80,7 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
   const [detecting, setDetecting] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
-  const [searchResults, setSearchResults] = useState<Array<LocationLookup & { id: string }>>([]);
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => () => {
@@ -129,11 +128,8 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
         longitude: position.longitude,
       };
       try {
-        const response = await fetch(`/api/geocode/reverse?lat=${position.latitude}&lon=${position.longitude}`);
-        if (response.ok) {
-          const body = await response.json() as { result?: LocationLookup };
-          if (body.result) lookup = { ...body.result, latitude: position.latitude, longitude: position.longitude };
-        }
+        const result = await reverseGeocode(position.latitude, position.longitude);
+        lookup = { ...result, latitude: position.latitude, longitude: position.longitude };
       } catch {
         // Coordinates remain usable even if the address provider is temporarily unavailable.
       }
@@ -164,41 +160,18 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
     objectUrlRef.current = nextUrl;
     setFile(nextFile);
     setPreviewUrl(nextUrl);
-    setSearchResults([]);
     setSearchOpen(false);
     setMapOpen(false);
     setLocation(emptyLocation());
     void detectLocation();
   };
 
-  const handleSearch = async () => {
-    if (searchQuery.trim().length < 3) {
-      setLocationMessage('Enter at least 3 characters to search for a village, address, taluka, district, or pincode.');
-      return;
-    }
-    setSearching(true);
-    setSearchResults([]);
-    try {
-      const response = await fetch(`/api/geocode/search?q=${encodeURIComponent(searchQuery.trim())}`);
-      const body = await response.json() as { results?: Array<LocationLookup & { id: string }>; error?: string };
-      if (!response.ok) throw new Error(body.error || 'Location search is unavailable.');
-      setSearchResults(body.results || []);
-      setLocationMessage(body.results?.length ? 'Select a result to use its coordinates.' : 'No location results found. Try a more specific search.');
-    } catch (error) {
-      setLocationMessage(error instanceof Error ? error.message : 'Location search is temporarily unavailable.');
-    } finally {
-      setSearching(false);
-    }
-  };
-
   const refreshAddress = async () => {
     if (location.latitude === null || location.longitude === null) return;
     setSearching(true);
     try {
-      const response = await fetch(`/api/geocode/reverse?lat=${location.latitude}&lon=${location.longitude}`);
-      const body = await response.json() as { result?: LocationLookup; error?: string };
-      if (!response.ok || !body.result) throw new Error(body.error || 'Address lookup is unavailable.');
-      applyLookup({ ...body.result, latitude: location.latitude, longitude: location.longitude }, location.source, location.accuracy);
+      const result = await reverseGeocode(location.latitude, location.longitude);
+      applyLookup({ ...result, latitude: location.latitude, longitude: location.longitude }, location.source, location.accuracy);
       setLocationMessage('Address refreshed from the selected coordinates. Review and confirm it before uploading.');
     } catch (error) {
       setLocationMessage(error instanceof Error ? error.message : 'Address lookup is temporarily unavailable.');
@@ -253,7 +226,6 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
         setFile(null);
         setPreviewUrl(null);
         setLocation(emptyLocation());
-        setSearchResults([]);
         setSearchOpen(false);
         setMapOpen(false);
         onSuccess();
@@ -375,16 +347,14 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
           )}
           {searchOpen && (
             <div className="space-y-2 rounded border border-slate-200 bg-white p-2">
-              <div className="flex gap-2">
-                <Input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Village, taluka, district, city, pincode…" className="h-8 text-xs" />
-                <Button type="button" size="sm" disabled={searching} onClick={() => void handleSearch()} className="bg-slate-800 text-white">Search</Button>
-              </div>
-              {searchResults.map((result) => (
-                <button key={result.id} type="button" className="block w-full rounded border border-slate-100 p-2 text-left hover:bg-blue-50" onClick={() => { applyLookup(result, 'SEARCH'); setLocationMessage('Search result selected. Review and confirm the location before uploading.'); setSearchResults([]); }}>
-                  <div className="font-semibold text-slate-800">{locationSummary({ ...result, accuracy: null, source: 'SEARCH', confirmed: false })}</div>
-                  <div className="text-[11px] text-slate-500">{result.address || 'Address unavailable'}</div>
-                </button>
-              ))}
+              <GooglePlaceSearch
+                placeholder="Village, taluka, district, city, pincode..."
+                onSelect={(result) => {
+                  applyLookup(result, 'SEARCH');
+                  setLocationMessage('Google Places result selected. Review and confirm the location before uploading.');
+                  setSearchOpen(false);
+                }}
+              />
             </div>
           )}
           {mapOpen && (
