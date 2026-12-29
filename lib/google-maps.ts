@@ -69,12 +69,14 @@ function coordinates(location: google.maps.LatLng | google.maps.LatLngLiteral | 
 export function normalizeGooglePlace(place: google.maps.places.Place): LocationLookup {
   const components = place.addressComponents || [];
   const point = coordinates(place.location);
+  const district = componentValue(components, ['administrative_area_level_2', 'administrative_area_level_3', 'administrative_area_level_4']);
+  const taluka = componentValue(components, ['administrative_area_level_3', 'administrative_area_level_4']) || district;
 
   return {
     id: place.id || undefined,
     village: componentValue(components, ['locality', 'postal_town', 'sublocality_level_1', 'administrative_area_level_3']),
-    taluka: componentValue(components, ['administrative_area_level_3', 'administrative_area_level_4']),
-    district: componentValue(components, ['administrative_area_level_2']),
+    taluka,
+    district,
     state: componentValue(components, ['administrative_area_level_1']),
     pincode: componentValue(components, ['postal_code']),
     address: place.formattedAddress || place.displayName || null,
@@ -84,12 +86,14 @@ export function normalizeGooglePlace(place: google.maps.places.Place): LocationL
 
 export function normalizeGoogleGeocoderResult(result: google.maps.GeocoderResult): LocationLookup {
   const point = result.geometry.location.toJSON();
+  const district = componentValue(result.address_components, ['administrative_area_level_2', 'administrative_area_level_3', 'administrative_area_level_4']);
+  const taluka = componentValue(result.address_components, ['administrative_area_level_3', 'administrative_area_level_4']) || district;
 
   return {
     id: result.place_id || undefined,
     village: componentValue(result.address_components, ['locality', 'postal_town', 'sublocality_level_1', 'administrative_area_level_3']),
-    taluka: componentValue(result.address_components, ['administrative_area_level_3', 'administrative_area_level_4']),
-    district: componentValue(result.address_components, ['administrative_area_level_2']),
+    taluka,
+    district,
     state: componentValue(result.address_components, ['administrative_area_level_1']),
     pincode: componentValue(result.address_components, ['postal_code']),
     address: result.formatted_address || null,
