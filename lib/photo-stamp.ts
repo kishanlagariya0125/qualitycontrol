@@ -1,7 +1,11 @@
 import 'server-only';
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import sharp from 'sharp';
 import { PhotoLocationSource } from '@/lib/types';
+
+const stampFontBase64 = readFileSync(join(process.cwd(), 'assets/fonts/Roboto-Regular.ttf')).toString('base64');
 
 interface PhotoStampData {
   siteName: string;
@@ -93,9 +97,9 @@ export async function createGeoStampedImage(input: Buffer, data: PhotoStampData)
   const text = lines.map((line, index) => {
     const size = index === 0 ? titleSize : textSize;
     const y = textStart + index * lineHeight;
-    return `<text x="${horizontalPadding}" y="${y}" fill="#ffffff" font-family="DejaVu Sans, sans-serif" font-size="${size}px" font-weight="${index === 0 ? 'bold' : 'normal'}">${escapeXml(line)}</text>`;
+    return `<text x="${horizontalPadding}" y="${y}" fill="#ffffff" font-family="QCRoboto" font-size="${size}px" font-weight="normal">${escapeXml(line)}</text>`;
   }).join('');
-  const overlay = Buffer.from(`<svg width="${width}" height="${panelHeight}"><rect width="100%" height="100%" rx="12" fill="#0f172a" fill-opacity="0.84"/>${text}</svg>`);
+  const overlay = Buffer.from(`<svg width="${width}" height="${panelHeight}"><defs><style>@font-face{font-family:'QCRoboto';src:url(data:font/ttf;base64,${stampFontBase64}) format('truetype');font-weight:400;font-style:normal;}</style></defs><rect width="100%" height="100%" rx="12" fill="#0f172a" fill-opacity="0.84"/>${text}</svg>`);
 
   return image
     .composite([{ input: overlay, gravity: 'south' }])

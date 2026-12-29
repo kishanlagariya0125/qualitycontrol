@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    '/*': ['./assets/fonts/*.ttf'],
+  },
   experimental: {
     serverActions: {
       // Keep the action below Vercel's default 4.5 MB function request limit.
