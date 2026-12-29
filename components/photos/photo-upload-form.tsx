@@ -25,6 +25,14 @@ interface PhotoUploadFormProps {
   visit: {
     site_name: string;
     visit_number: number;
+    village: string | null;
+    taluka: string | null;
+    district: string | null;
+    state: string | null;
+    pincode: string | null;
+    address: string | null;
+    latitude: number | null;
+    longitude: number | null;
   };
   onSuccess: () => void;
 }
@@ -91,6 +99,25 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
     setLocation({ ...lookup, accuracy, source, confirmed: false });
   };
 
+  const useSavedSiteLocation = () => {
+    if (visit.latitude === null || visit.longitude === null) return;
+    locationRequestRef.current += 1;
+    setDetecting(false);
+    applyLookup({
+      village: visit.village,
+      taluka: visit.taluka,
+      district: visit.district,
+      state: visit.state,
+      pincode: visit.pincode,
+      address: visit.address,
+      latitude: visit.latitude,
+      longitude: visit.longitude,
+    }, 'MAP_ADJUSTED');
+    setSearchOpen(false);
+    setMapOpen(false);
+    setLocationMessage('Using the saved site-record location. Review it and click Use Location before uploading.');
+  };
+
   const detectLocation = async () => {
     const requestId = locationRequestRef.current + 1;
     locationRequestRef.current = requestId;
@@ -136,14 +163,14 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
 
       applyLookup(lookup, 'CURRENT_LOCATION', position.accuracy);
       if (accuracyLabel(position.accuracy) === 'poor') {
-        setLocationMessage(`Location accuracy is too low (${formatAccuracy(position.accuracy)}). Retry, search, adjust the map, or continue without location.`);
+        setLocationMessage(`Device accuracy is too low (${formatAccuracy(position.accuracy)}). Use the saved site location, search, adjust the map, or continue without location.`);
       } else {
         setLocationMessage(`Location detected (${formatAccuracy(position.accuracy)}). Review it before using it.`);
       }
     } catch (error) {
       const message = error instanceof DeviceLocationError ? error.message : 'Unable to detect your current location.';
       setLocation(emptyLocation());
-      setLocationMessage(`${message} You can retry, search, adjust the map, or continue without location.`);
+      setLocationMessage(`${message} You can retry, use the saved site location, search, adjust the map, or continue without location.`);
     } finally {
       if (requestId === locationRequestRef.current) setDetecting(false);
     }
@@ -203,7 +230,7 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
       return;
     }
     if (accuracyLabel(location.accuracy) === 'poor' && location.source === 'CURRENT_LOCATION') {
-      setLocationMessage('This GPS reading is too inaccurate. Retry, search, adjust the map, or continue without location.');
+      setLocationMessage('This GPS reading is too inaccurate. Use the saved site location, retry, search, adjust the map, or continue without location.');
       return;
     }
     setLocation((previous) => ({ ...previous, confirmed: true }));
@@ -337,9 +364,16 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
             </Button>
           </div>
           {poorAccuracy && (
-            <Button type="button" variant="outline" size="sm" className="w-full border-amber-300 text-[11px] text-amber-800" onClick={() => { setLocation({ ...emptyLocation(), confirmed: true }); setLocationMessage('You chose to continue without location. The photo stamp will show that location was unavailable.'); }}>
-              Continue without location
-            </Button>
+            <div className="space-y-2">
+              {visit.latitude !== null && visit.longitude !== null && (
+                <Button type="button" variant="outline" size="sm" className="w-full border-blue-300 text-[11px] text-blue-800" onClick={useSavedSiteLocation}>
+                  Use saved site-record location
+                </Button>
+              )}
+              <Button type="button" variant="outline" size="sm" className="w-full border-amber-300 text-[11px] text-amber-800" onClick={() => { setLocation({ ...emptyLocation(), confirmed: true }); setLocationMessage('You chose to continue without location. The photo stamp will show that location was unavailable.'); }}>
+                Continue without location
+              </Button>
+            </div>
           )}
           {location.source === 'UNAVAILABLE' && location.confirmed && <div className="text-[11px] font-semibold text-amber-700">Location unavailable will be printed on the geo-stamp.</div>}
           {location.latitude !== null && location.longitude !== null && location.source !== 'UNAVAILABLE' && !location.address && (
