@@ -318,7 +318,7 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
       const response = await uploadPhotoAction(siteId, visitId, null, formData);
       if (response?.error) toast.error(response.error);
       else {
-        toast.success('Original and geo-stamped photos uploaded.');
+        toast.success('Photo and geo-stamped copy uploaded.');
         if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
         objectUrlRef.current = null;
         setFile(null);
