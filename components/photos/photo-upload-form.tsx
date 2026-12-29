@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
-import { Camera, CheckCircle2, MapPin, RefreshCw, Search, Upload, XCircle } from 'lucide-react';
+import { Camera, CheckCircle2, LocateFixed, MapPin, RefreshCw, Search, Upload, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -351,7 +351,7 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
           )}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Button type="button" size="sm" variant="outline" className="text-[11px]" onClick={() => void detectLocation()} disabled={detecting}>
-              <RefreshCw className={`mr-1 h-3.5 w-3.5 ${detecting ? 'animate-spin' : ''}`} /> Retry GPS
+              {detecting ? <RefreshCw className="mr-1 h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="mr-1 h-3.5 w-3.5" />} Get Current Location
             </Button>
             <Button type="button" size="sm" variant="outline" className="text-[11px]" onClick={() => setSearchOpen((open) => !open)}>
               <Search className="mr-1 h-3.5 w-3.5" /> Search
@@ -363,16 +363,18 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
               <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Use Location
             </Button>
           </div>
-          {poorAccuracy && (
+          {(poorAccuracy || location.source === 'UNAVAILABLE' || (visit.latitude !== null && visit.longitude !== null)) && (
             <div className="space-y-2">
               {visit.latitude !== null && visit.longitude !== null && (
                 <Button type="button" variant="outline" size="sm" className="w-full border-blue-300 text-[11px] text-blue-800" onClick={useSavedSiteLocation}>
                   Use saved site-record location
                 </Button>
               )}
-              <Button type="button" variant="outline" size="sm" className="w-full border-amber-300 text-[11px] text-amber-800" onClick={() => { setLocation({ ...emptyLocation(), confirmed: true }); setLocationMessage('You chose to continue without location. The photo stamp will show that location was unavailable.'); }}>
-                Continue without location
-              </Button>
+              {(poorAccuracy || location.source === 'UNAVAILABLE') && (
+                <Button type="button" variant="outline" size="sm" className="w-full border-amber-300 text-[11px] text-amber-800" onClick={() => { setLocation({ ...emptyLocation(), confirmed: true }); setLocationMessage('You chose to continue without location. The photo stamp will show that location was unavailable.'); }}>
+                  Continue without location
+                </Button>
+              )}
             </div>
           )}
           {location.source === 'UNAVAILABLE' && location.confirmed && <div className="text-[11px] font-semibold text-amber-700">Location unavailable will be printed on the geo-stamp.</div>}
