@@ -1,6 +1,5 @@
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import {
   getSiteById,
@@ -19,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SiteStatusBadge, IssueSeverityBadge, IssueStatusBadge, TestResultBadge, VisitStatusBadge } from '@/components/status-badge';
 import { formatDate, formatSiteLocation, formatStructureType, formatTestType, isUuid } from '@/lib/format';
 import { requireAuth } from '@/lib/auth';
+import { PhotoGallery } from '@/components/photos/photo-gallery';
 import {
   MapPin,
   Layers,
@@ -245,22 +245,7 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
 
         {/* TAB 3: PHOTOS */}
         <TabsContent value="photos" className="pt-4 space-y-3">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {photos.map((p) => (
-              <div key={p.id} className="modernize-card overflow-hidden group">
-                <div className="aspect-square bg-slate-100 relative">
-                  <Image fill src={p.file_url} unoptimized alt={p.description || 'Site photo'} className="w-full h-full object-cover" sizes="(max-width: 768px) 50vw, 25vw" />
-                  <span className="absolute top-2 left-2 bg-slate-900/80 text-white text-[9px] px-2 py-0.5 rounded-full font-bold">
-                    {p.category}
-                  </span>
-                </div>
-                <div className="p-3 text-[11px] text-[#5A6A85]">
-                  <div className="font-bold text-[#2A3547] truncate">{p.file_name}</div>
-                  <div className="text-[#5A6A85] line-clamp-1">{p.description || 'No caption'}</div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <PhotoGallery photos={photos} compact />
         </TabsContent>
 
         {/* TAB 4: OBSERVATIONS */}

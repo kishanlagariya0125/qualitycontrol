@@ -1,6 +1,5 @@
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { getVisitById, getVisitChecklist, getVisitObservations } from '@/lib/queries/visits';
 import { getMeasurementsBySiteId } from '@/lib/queries/measurements';
@@ -23,6 +22,7 @@ import {
 } from 'lucide-react';
 import { ActionModals } from './action-modals';
 import { requireAuth } from '@/lib/auth';
+import { PhotoGallery } from '@/components/photos/photo-gallery';
 
 interface VisitDetailPageProps {
   params: Promise<{ id: string; visitId: string }>;
@@ -319,14 +319,7 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
             {visitPhotos.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500">No photos captured during this visit.</div>
             ) : (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {visitPhotos.map((p) => (
-                  <div key={p.id} className="relative rounded border overflow-hidden aspect-square bg-slate-100">
-                    <Image fill src={p.file_url} unoptimized alt={p.description || 'Visit photo'} className="w-full h-full object-cover" sizes="(max-width: 768px) 33vw, 160px" />
-                    {p.original_url && <a href={p.original_url} target="_blank" rel="noreferrer" className="absolute bottom-1 left-1 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">Original</a>}
-                  </div>
-                ))}
-              </div>
+              <PhotoGallery photos={visitPhotos} compact />
             )}
           </CardContent>
         </Card>

@@ -1,17 +1,17 @@
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { getSiteById } from '@/lib/queries/sites';
 import { getPhotos } from '@/lib/queries/photos';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { ArrowLeft, Filter } from 'lucide-react';
 import { photoCategories } from '@/lib/validations';
-import { formatPhotoCategory, formatDate } from '@/lib/format';
+import { formatPhotoCategory } from '@/lib/format';
 import { PhotoCategory } from '@/lib/types';
 import { isUuid } from '@/lib/format';
 import { requireAuth } from '@/lib/auth';
+import { PhotoGallery } from '@/components/photos/photo-gallery';
 
 interface SitePhotosPageProps {
   params: Promise<{ id: string }>;
@@ -68,33 +68,7 @@ export default async function SitePhotosPage({ params, searchParams }: SitePhoto
           No inspection photos uploaded for the selected category.
         </Card>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-          {photos.map((p) => (
-            <Card key={p.id} className="border-slate-200 bg-white overflow-hidden group">
-              <div className="aspect-square bg-slate-100 relative">
-                <Image fill src={p.file_url} unoptimized alt={p.description || 'Site Photo'} className="w-full h-full object-cover group-hover:scale-105 transition-transform" sizes="(max-width: 768px) 50vw, 25vw" />
-                <span className="absolute top-2 left-2 bg-slate-900/80 text-white text-[10px] px-2 py-0.5 rounded font-medium">
-                  {formatPhotoCategory(p.category)}
-                </span>
-                {p.visit_number && (
-                  <span className="absolute bottom-2 right-2 bg-blue-900/90 text-blue-200 text-[10px] px-2 py-0.5 rounded font-bold font-mono">
-                    Visit #{p.visit_number}
-                  </span>
-                )}
-                {p.original_url && (
-                  <a href={p.original_url} target="_blank" rel="noreferrer" className="absolute bottom-2 left-2 rounded bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-white">
-                    Original
-                  </a>
-                )}
-              </div>
-              <CardContent className="p-3 space-y-1 text-xs">
-                <div className="font-semibold text-slate-900 truncate">{p.file_name || 'Photo'}</div>
-                <div className="text-slate-500 line-clamp-2">{p.description || 'No caption'}</div>
-                <div className="text-[10px] text-slate-400 pt-1">{formatDate(p.captured_at || p.created_at)}</div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <PhotoGallery photos={photos} />
       )}
     </div>
   );
