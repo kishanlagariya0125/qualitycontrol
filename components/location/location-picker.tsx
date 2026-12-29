@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadGoogleMaps } from '@/lib/google-maps';
 
-const DEFAULT_MAP_CENTER = { lat: 20.5937, lng: 78.9629 };
+const DEFAULT_MAP_CENTER = { lat: 22.4707, lng: 70.0577 };
 
 function markerContent() {
   const element = document.createElement('span');
@@ -54,7 +54,7 @@ export function LocationPicker({
         const initialPosition = hasCoordinates ? { lat: latitude, lng: longitude } : DEFAULT_MAP_CENTER;
         const map = new Map(mapElementRef.current, {
           center: initialPosition,
-          zoom: hasCoordinates ? 14 : 5,
+          zoom: hasCoordinates ? 16 : 12,
           mapId: 'DEMO_MAP_ID',
           mapTypeControl: false,
           streetViewControl: false,

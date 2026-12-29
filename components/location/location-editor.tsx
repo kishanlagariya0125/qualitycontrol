@@ -192,16 +192,21 @@ export function LocationEditor({ initial }: LocationEditorProps) {
         </label>
       )}
 
-      {location.latitude !== null && location.longitude !== null && (
-        <LocationPicker
-          latitude={location.latitude}
-          longitude={location.longitude}
-          onChange={(latitude, longitude) => {
-            setLocation((previous) => ({ ...previous, latitude, longitude, locationSource: 'MANUAL', gpsAccuracyM: null, locationConfirmed: false }));
-            setMessage({ type: 'info', text: 'Google Map position adjusted. Review the address fields before saving.' });
-          }}
-        />
-      )}
+      <LocationPicker
+        latitude={location.latitude}
+        longitude={location.longitude}
+        allowClick
+        onChange={(latitude, longitude) => {
+          setLocation((previous) => ({ ...previous, latitude, longitude, locationSource: 'MANUAL', gpsAccuracyM: null, locationConfirmed: false }));
+          setMessage({ type: 'info', text: 'Google Map position selected. Looking up the address...' });
+          void reverseGeocode(latitude, longitude).then((lookup) => {
+            setLocation((previous) => ({ ...applyLookup(previous, lookup, 'MANUAL'), locationConfirmed: false }));
+            setMessage({ type: 'success', text: 'Map position selected. Review the address and confirm it before saving.' });
+          }).catch(() => {
+            setMessage({ type: 'info', text: 'Map position selected. Please enter or review the address fields before saving.' });
+          });
+        }}
+      />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
-import { Camera, CheckCircle2, MapPin, RefreshCw, Search, Upload, XCircle } from 'lucide-react';
+import { Camera, CheckCircle2, LocateFixed, MapPin, RefreshCw, Search, Upload, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +25,14 @@ interface PhotoUploadFormProps {
   visit: {
     site_name: string;
     visit_number: number;
+    village: string | null;
+    taluka: string | null;
+    district: string | null;
+    state: string | null;
+    pincode: string | null;
+    address: string | null;
+    latitude: number | null;
+    longitude: number | null;
   };
   onSuccess: () => void;
 }
@@ -47,6 +55,23 @@ function emptyLocation(): PhotoLocationState {
     longitude: null,
     accuracy: null,
     source: 'UNAVAILABLE',
+    confirmed: false,
+  };
+}
+
+function siteLocation(visit: PhotoUploadFormProps['visit']): PhotoLocationState {
+  if (visit.latitude === null || visit.longitude === null) return emptyLocation();
+  return {
+    village: visit.village,
+    taluka: visit.taluka,
+    district: visit.district,
+    state: visit.state,
+    pincode: visit.pincode,
+    address: visit.address,
+    latitude: visit.latitude,
+    longitude: visit.longitude,
+    accuracy: null,
+    source: 'MAP_ADJUSTED',
     confirmed: false,
   };
 }
@@ -76,7 +101,7 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [location, setLocation] = useState<PhotoLocationState>(emptyLocation);
-  const [locationMessage, setLocationMessage] = useState('Select a photo to detect its device location.');
+  const [locationMessage, setLocationMessage] = useState('Select a photo. The verified site-record location will be used for the photo stamp.');
   const [detecting, setDetecting] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
@@ -89,6 +114,19 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
 
   const applyLookup = (lookup: LocationLookup, source: PhotoLocationSource, accuracy: number | null = null) => {
     setLocation({ ...lookup, accuracy, source, confirmed: false });
+  };
+
+  const useSiteLocation = () => {
+    if (visit.latitude === null || visit.longitude === null) {
+      setLocationMessage('This site has no saved coordinates. Use Get Current Location, Search, or Adjust Map.');
+      return;
+    }
+    locationRequestRef.current += 1;
+    setDetecting(false);
+    setLocation(siteLocation(visit));
+    setSearchOpen(false);
+    setMapOpen(false);
+    setLocationMessage('Using the verified site-record location. Review it and click Use Location.');
   };
 
   const detectLocation = async () => {
@@ -162,8 +200,10 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
     setPreviewUrl(nextUrl);
     setSearchOpen(false);
     setMapOpen(false);
-    setLocation(emptyLocation());
-    void detectLocation();
+    setLocation(siteLocation(visit));
+    setLocationMessage(visit.latitude !== null && visit.longitude !== null
+      ? 'Using the verified site-record location. Click Use Location, or get a live device location if required.'
+      : 'No site coordinate is saved. Click Get Current Location, Search, or Adjust Map.');
   };
 
   const refreshAddress = async () => {
@@ -324,7 +364,7 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
           )}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Button type="button" size="sm" variant="outline" className="text-[11px]" onClick={() => void detectLocation()} disabled={detecting}>
-              <RefreshCw className={`mr-1 h-3.5 w-3.5 ${detecting ? 'animate-spin' : ''}`} /> Retry GPS
+              {detecting ? <RefreshCw className="mr-1 h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="mr-1 h-3.5 w-3.5" />} Get Current Location
             </Button>
             <Button type="button" size="sm" variant="outline" className="text-[11px]" onClick={() => setSearchOpen((open) => !open)}>
               <Search className="mr-1 h-3.5 w-3.5" /> Search
@@ -336,6 +376,11 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
               <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Use Location
             </Button>
           </div>
+          {visit.latitude !== null && visit.longitude !== null && (
+            <Button type="button" variant="outline" size="sm" className="w-full border-blue-300 text-[11px] text-blue-800" onClick={useSiteLocation}>
+              Use verified site-record location
+            </Button>
+          )}
           {poorAccuracy && (
             <Button type="button" variant="outline" size="sm" className="w-full border-amber-300 text-[11px] text-amber-800" onClick={() => { setLocation({ ...emptyLocation(), confirmed: true }); setLocationMessage('You chose to continue without location. The photo stamp will show that location was unavailable.'); }}>
               Continue without location
