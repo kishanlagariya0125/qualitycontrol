@@ -73,8 +73,8 @@ export async function uploadPhotoAction(siteId: string, visitId: string | undefi
     return { error: 'Please select a valid photo category.' };
   }
 
-  if (file.size > 10 * 1024 * 1024) {
-    return { error: 'Image size exceeds 10MB limit' };
+  if (file.size > 3.5 * 1024 * 1024) {
+    return { error: 'Image is too large for production upload. Please choose the photo again so it can be optimized.' };
   }
 
   const context = await getPhotoUploadContext(siteId, visitId);

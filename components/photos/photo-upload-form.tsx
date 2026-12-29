@@ -18,6 +18,55 @@ import { reverseGeocode, type LocationLookup } from '@/lib/google-maps';
 import { GooglePlaceSearch } from '@/components/location/google-place-search';
 
 const LocationPicker = dynamic(() => import('@/components/location/location-picker').then((module) => module.LocationPicker), { ssr: false });
+const MAX_ACTION_FILE_BYTES = 3.5 * 1024 * 1024;
+
+function canvasToBlob(canvas: HTMLCanvasElement, quality: number) {
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error('The image could not be prepared.'));
+    }, 'image/jpeg', quality);
+  });
+}
+
+async function optimizePhoto(file: File) {
+  if (file.size <= MAX_ACTION_FILE_BYTES) return file;
+
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const element = new window.Image();
+    element.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(element);
+    };
+    element.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('The selected image could not be decoded.'));
+    };
+    element.src = url;
+  });
+
+  let scale = Math.min(1, 2560 / Math.max(image.naturalWidth, image.naturalHeight));
+  for (let pass = 0; pass < 6; pass += 1) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Your browser cannot prepare this image.');
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    for (const quality of [0.82, 0.72, 0.62, 0.52]) {
+      const blob = await canvasToBlob(canvas, quality);
+      if (blob.size <= MAX_ACTION_FILE_BYTES) {
+        const baseName = file.name.replace(/\.[^.]+$/, '') || 'inspection-photo';
+        return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg', lastModified: file.lastModified });
+      }
+    }
+    scale *= 0.8;
+  }
+
+  throw new Error('The image is still too large after optimization. Please choose a smaller photo.');
+}
 
 interface PhotoUploadFormProps {
   siteId: string;
@@ -106,6 +155,7 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
   const [searchOpen, setSearchOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [preparingFile, setPreparingFile] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => () => {
@@ -187,23 +237,31 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
     }
   };
 
-  const handleFile = (nextFile: File | undefined) => {
+  const handleFile = async (nextFile: File | undefined) => {
     if (!nextFile) return;
     if (nextFile.type && !['image/jpeg', 'image/png', 'image/webp'].includes(nextFile.type)) {
       toast.error('Please select a JPEG, PNG, or WEBP image.');
       return;
     }
-    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
-    const nextUrl = URL.createObjectURL(nextFile);
-    objectUrlRef.current = nextUrl;
-    setFile(nextFile);
-    setPreviewUrl(nextUrl);
-    setSearchOpen(false);
-    setMapOpen(false);
-    setLocation(siteLocation(visit));
-    setLocationMessage(visit.latitude !== null && visit.longitude !== null
-      ? 'Using the verified site-record location. Click Use Location, or get a live device location if required.'
-      : 'No site coordinate is saved. Click Get Current Location, Search, or Adjust Map.');
+    setPreparingFile(true);
+    try {
+      const preparedFile = await optimizePhoto(nextFile);
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+      const nextUrl = URL.createObjectURL(preparedFile);
+      objectUrlRef.current = nextUrl;
+      setFile(preparedFile);
+      setPreviewUrl(nextUrl);
+      setSearchOpen(false);
+      setMapOpen(false);
+      setLocation(siteLocation(visit));
+      setLocationMessage(visit.latitude !== null && visit.longitude !== null
+        ? 'Using the verified site-record location. Click Use Location, or get a live device location if required.'
+        : 'No site coordinate is saved. Click Get Current Location, Search, or Adjust Map.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'The photo could not be prepared for upload.');
+    } finally {
+      setPreparingFile(false);
+    }
   };
 
   const refreshAddress = async () => {
@@ -292,8 +350,8 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
           <Upload className="mr-1.5 h-4 w-4" /> Choose from Gallery
         </Button>
       </div>
-      <input ref={fileInputRef} className="hidden" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => handleFile(event.target.files?.[0])} />
-      <input ref={galleryInputRef} className="hidden" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => handleFile(event.target.files?.[0])} />
+      <input ref={fileInputRef} className="hidden" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => void handleFile(event.target.files?.[0])} />
+      <input ref={galleryInputRef} className="hidden" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void handleFile(event.target.files?.[0])} />
 
       {file && (
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
@@ -436,8 +494,8 @@ export function PhotoUploadForm({ siteId, visitId, visit, onSuccess }: PhotoUplo
 
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" variant="outline" size="sm" onClick={() => { if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current); objectUrlRef.current = null; setFile(null); setPreviewUrl(null); setLocation(emptyLocation()); onSuccess(); }}>Cancel</Button>
-        <Button type="submit" size="sm" className="bg-blue-700 text-white" disabled={!file || !location.confirmed || detecting || uploading}>
-          {uploading ? 'Uploading originals and stamp…' : 'Upload Photo'}
+        <Button type="submit" size="sm" className="bg-blue-700 text-white" disabled={!file || !location.confirmed || detecting || preparingFile || uploading}>
+          {preparingFile ? 'Preparing photo…' : uploading ? 'Uploading originals and stamp…' : 'Upload Photo'}
         </Button>
       </div>
     </form>
