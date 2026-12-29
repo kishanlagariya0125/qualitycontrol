@@ -55,7 +55,7 @@ export async function updateIssueStatusAction(issueId: string, siteId: string, _
   if (!validation.success) return { error: validation.error.issues[0].message };
 
   try {
-    await updateIssueStatus(issueId, status, description, user.id, resolutionNotes);
+    await updateIssueStatus(issueId, siteId, status, description, user.id, resolutionNotes);
   } catch (error) {
     console.error('Update issue status error:', error);
     return { error: 'Failed to update issue status.' };

@@ -183,7 +183,12 @@ export async function getVisitChecklist(visitId: string) {
   return getMany<InspectionChecklist>(sql, [visitId]);
 }
 
-export async function updateChecklistItem(id: string, data: Partial<InspectionChecklist>) {
+export async function updateChecklistItem(
+  id: string,
+  siteId: string,
+  visitId: string,
+  data: Partial<InspectionChecklist>,
+) {
   const fields: string[] = [];
   const params: unknown[] = [];
   let paramIdx = 1;
@@ -208,9 +213,9 @@ export async function updateChecklistItem(id: string, data: Partial<InspectionCh
   if (fields.length === 0) return null;
 
   fields.push(`updated_at = NOW()`);
-  params.push(id);
+  params.push(id, siteId, visitId);
 
-  const sql = `UPDATE inspection_checklists SET ${fields.join(', ')} WHERE id = $${paramIdx} RETURNING *`;
+  const sql = `UPDATE inspection_checklists SET ${fields.join(', ')} WHERE id = $${paramIdx} AND site_id = $${paramIdx + 1} AND visit_id = $${paramIdx + 2} RETURNING *`;
   return getOne<InspectionChecklist>(sql, params);
 }
 

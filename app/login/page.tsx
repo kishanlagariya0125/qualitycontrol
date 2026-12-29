@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useActionState } from 'react';
+import React, { Suspense, useActionState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { loginAction } from '@/app/actions/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,8 +11,10 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ShieldCheck, Building2, Lock, Mail } from 'lucide-react';
 
-export default function LoginPage() {
+function LoginPageContent() {
   const [state, formAction, isPending] = useActionState(loginAction, null);
+  const searchParams = useSearchParams();
+  const oauthError = searchParams.get('error');
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center p-4 bg-[#F4F7FB] text-[#2A3547]">
@@ -41,9 +44,9 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent className="pt-6">
           <form action={formAction} className="space-y-4">
-            {state?.error && (
+            {(state?.error || oauthError) && (
               <Alert variant="destructive" className="bg-[#FDEDE8] border-[#FA896B] text-[#FA896B] py-2 text-xs font-semibold rounded-xl">
-                <AlertDescription>{state.error}</AlertDescription>
+                <AlertDescription>{state?.error || oauthError}</AlertDescription>
               </Alert>
             )}
 
@@ -109,5 +112,13 @@ export default function LoginPage() {
         </CardFooter>
       </Card>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F4F7FB]" />}>
+      <LoginPageContent />
+    </Suspense>
   );
 }

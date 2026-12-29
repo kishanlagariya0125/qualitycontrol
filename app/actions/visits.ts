@@ -83,12 +83,13 @@ export async function updateChecklistItemAction(checklistItemId: string, siteId:
   const observedValue = (formData.get('observedValue') as string) || undefined;
 
   try {
-    await updateChecklistItem(checklistItemId, {
+    const updated = await updateChecklistItem(checklistItemId, siteId, visitId, {
       result,
       remarks,
       reference_value: referenceValue,
       observed_value: observedValue,
     });
+    if (!updated) return { error: 'Checklist item not found for this visit.' };
   } catch (error) {
     console.error('Checklist update error:', error);
     return { error: 'Failed to update checklist item.' };

@@ -89,13 +89,14 @@ export async function createIssue(data: {
 
 export async function updateIssueStatus(
   issueId: string,
+  siteId: string,
   newStatus: IssueStatus,
   description: string,
   userId: string,
   resolutionNotes?: string
 ) {
   return transaction(async (tx) => {
-    const current = await tx.getOne<Issue>('SELECT * FROM issues WHERE id = $1', [issueId]);
+    const current = await tx.getOne<Issue>('SELECT * FROM issues WHERE id = $1 AND site_id = $2', [issueId, siteId]);
     if (!current) throw new Error('Issue not found');
 
     const oldStatus = current.status;
@@ -112,8 +113,8 @@ export async function updateIssueStatus(
       }
     }
 
-    updateSql += ` WHERE id = $${idx++} RETURNING *`;
-    params.push(issueId);
+    updateSql += ` WHERE id = $${idx++} AND site_id = $${idx++} RETURNING *`;
+    params.push(issueId, siteId);
 
     const updatedIssue = await tx.getOne<Issue>(updateSql, params);
 
@@ -144,7 +145,6 @@ export async function getIssueUpdatesHistory(issueId: string) {
 export async function createReinspection(data: {
   issueId: string;
   siteId: string;
-  visitId?: string;
   scheduledDate: string;
   completedDate?: string;
   officerId: string;
@@ -157,15 +157,14 @@ export async function createReinspection(data: {
     if (!issue) throw new Error('Issue does not belong to site');
     const sql = `
       INSERT INTO reinspections (
-        issue_id, site_id, visit_id, scheduled_date, completed_date,
+        issue_id, site_id, scheduled_date, completed_date,
         officer_id, observation, result, remarks
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       RETURNING *
     `;
     const reinspection = await tx.getOne<Reinspection>(sql, [
       data.issueId,
       data.siteId,
-      data.visitId || null,
       data.scheduledDate,
       data.completedDate || null,
       data.officerId,
