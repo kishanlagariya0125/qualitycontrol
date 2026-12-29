@@ -31,7 +31,7 @@ import { LabCatalogue } from '@/lib/queries/laboratory';
 interface ActionModalsProps {
   siteId: string;
   visitId: string;
-  visit: SiteVisit & { site_name: string; site_code: string; structure_type: string; village: string | null; taluka: string | null; district: string | null; state: string | null; pincode: string | null; address: string | null; latitude: number | null; longitude: number | null };
+  visit: SiteVisit & { site_name: string; site_code: string; structure_type: string; village: string | null; taluka: string | null; district: string | null; state: string | null; pincode: string | null; address: string | null };
   checklist: InspectionChecklist[];
   observations: InspectionObservation[];
   measurements: Measurement[];
@@ -257,18 +257,7 @@ export function ActionModals({
           <PhotoUploadForm
             siteId={siteId}
             visitId={visitId}
-            visit={{
-              site_name: visit.site_name,
-              visit_number: visit.visit_number,
-              village: visit.village,
-              taluka: visit.taluka,
-              district: visit.district,
-              state: visit.state,
-              pincode: visit.pincode,
-              address: visit.address,
-              latitude: visit.latitude,
-              longitude: visit.longitude,
-            }}
+            visit={{ site_name: visit.site_name, visit_number: visit.visit_number }}
             onSuccess={() => setPhotoOpen(false)}
           />
         </DialogContent>
