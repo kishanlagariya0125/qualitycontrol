@@ -62,7 +62,7 @@ const optionalPincode = z
 const siteLocationFields = {
   village: z.string().max(200).optional(),
   taluka: z.string().max(200).optional(),
-  district: z.string().max(200).default('Jamnagar'),
+  district: z.string().max(200).optional(),
   state: z.string().max(100).optional(),
   pincode: optionalPincode,
   latitude: z.number().min(-90).max(90).optional().nullable(),

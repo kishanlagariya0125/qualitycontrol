@@ -65,7 +65,7 @@ export default async function CalendarPage() {
             </CardHeader>
             <CardContent className="space-y-3 text-xs pt-3">
               <div className="text-[#5A6A85] font-medium">
-                <span className="font-bold text-[#2A3547]">Structure:</span> {formatStructureType(ev.structure_type)} • Location: {ev.village || 'Jamnagar'}
+                <span className="font-bold text-[#2A3547]">Structure:</span> {formatStructureType(ev.structure_type)} • Location: {ev.village || 'Location not specified'}
               </div>
               {ev.purpose && (
                 <div className="text-[#5A6A85] line-clamp-2 bg-[#F8FAFC] p-2.5 rounded-xl border border-[#EAEFF4]">

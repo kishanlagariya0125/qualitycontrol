@@ -38,8 +38,8 @@ function initialState(initial: LocationEditorProps['initial']): LocationState {
   return {
     village: initial?.village || '',
     taluka: initial?.taluka || '',
-    district: initial?.district || 'Jamnagar',
-    state: initial?.state || 'Gujarat',
+    district: initial?.district || '',
+    state: initial?.state || '',
     pincode: initial?.pincode || '',
     address: initial?.address || '',
     latitude: initial?.latitude ?? null,
