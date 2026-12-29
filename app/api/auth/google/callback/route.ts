@@ -20,12 +20,30 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
+  const googleError = url.searchParams.get('error');
   const cookieStore = await cookies();
   const savedState = cookieStore.get('google_oauth_state')?.value;
   const redirectUri = process.env.GOOGLE_REDIRECT_URI || new URL('/api/auth/google/callback', request.url).toString();
 
-  if (!code || !state || !savedState || state !== savedState) {
-    return loginError(request, 'Google sign-in could not be verified. Please try again.');
+  if (googleError) {
+    return loginError(
+      request,
+      googleError === 'access_denied'
+        ? 'Google sign-in was cancelled or this Google account is not allowed for this application.'
+        : `Google sign-in returned an error (${googleError}). Please try again.`,
+    );
+  }
+
+  if (!code) {
+    return loginError(request, 'Google did not return an authorization code. Please try again.');
+  }
+
+  if (!state || !savedState) {
+    return loginError(request, 'The Google sign-in session expired or the browser blocked its cookie. Please try again.');
+  }
+
+  if (state !== savedState) {
+    return loginError(request, 'The Google sign-in request could not be verified. Close other login tabs and try again.');
   }
 
   const clientId = process.env.GOOGLE_CLIENT_ID;
