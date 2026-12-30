@@ -2,10 +2,12 @@ import 'server-only';
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import opentype from 'opentype.js';
 import sharp from 'sharp';
 import { PhotoLocationSource } from '@/lib/types';
 
-const stampFontBase64 = readFileSync(join(process.cwd(), 'assets/fonts/Roboto-Regular.ttf')).toString('base64');
+const stampFontBuffer = readFileSync(join(process.cwd(), 'assets/fonts/Roboto-Regular.ttf'));
+const stampFont = opentype.parse(stampFontBuffer.buffer.slice(stampFontBuffer.byteOffset, stampFontBuffer.byteOffset + stampFontBuffer.byteLength) as ArrayBuffer);
 
 interface PhotoStampData {
   siteName: string;
@@ -23,15 +25,6 @@ interface PhotoStampData {
   capturedAt: Date;
   officerName: string;
   locationSource: PhotoLocationSource;
-}
-
-function escapeXml(value: string) {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&apos;');
 }
 
 function clean(value: string | null | undefined) {
@@ -86,6 +79,11 @@ function shorten(value: string | null | undefined, maxLength: number) {
   return cleaned.length > maxLength ? `${cleaned.slice(0, maxLength - 3)}...` : cleaned;
 }
 
+function pathText(value: string, x: number, baseline: number, fontSize: number, color: string) {
+  const path = stampFont.getPath(value, x, baseline, fontSize).toPathData(2);
+  return `<path d="${path}" fill="${color}"/>`;
+}
+
 export async function createGeoStampedImage(input: Buffer, data: PhotoStampData) {
   const image = sharp(input).rotate();
   const metadata = await image.metadata();
@@ -113,10 +111,11 @@ export async function createGeoStampedImage(input: Buffer, data: PhotoStampData)
   const rowText = rows.map(([label, value], index) => {
     const y = rowsStart + index * lineHeight;
     const labelWidth = Math.max(95, Math.round(width * 0.14));
-    return `<text x="${horizontalPadding}" y="${y}" font-family="QCRoboto" font-size="${labelSize}px" font-weight="normal" fill="#93c5fd">${escapeXml(label)}</text><text x="${horizontalPadding + labelWidth}" y="${y}" font-family="QCRoboto" font-size="${textSize}px" font-weight="normal" fill="#ffffff">${escapeXml(value)}</text>`;
+    return `${pathText(label, horizontalPadding, y, labelSize, '#93c5fd')}${pathText(value, horizontalPadding + labelWidth, y, textSize, '#ffffff')}`;
   }).join('');
   const dividerY = titleY + Math.round(titleSize * 0.7);
-  const overlay = Buffer.from(`<svg width="${width}" height="${panelHeight}"><defs><style>@font-face{font-family:'QCRoboto';src:url(data:font/ttf;base64,${stampFontBase64}) format('truetype');font-weight:400;font-style:normal;}</style></defs><rect width="100%" height="100%" fill="#071426" fill-opacity="0.92"/><rect x="0" y="0" width="${Math.max(6, Math.round(width * 0.008))}" height="100%" fill="#3b82f6"/><text x="${horizontalPadding}" y="${titleY}" font-family="QCRoboto" font-size="${titleSize}px" font-weight="normal" fill="#ffffff">QUALITY CONTROL SITE INSPECTION</text><line x1="${horizontalPadding}" y1="${dividerY}" x2="${width - horizontalPadding}" y2="${dividerY}" stroke="#60a5fa" stroke-opacity="0.55" stroke-width="2"/>${rowText}</svg>`);
+  const titlePath = pathText('QUALITY CONTROL SITE INSPECTION', horizontalPadding, titleY, titleSize, '#ffffff');
+  const overlay = Buffer.from(`<svg width="${width}" height="${panelHeight}"><rect width="100%" height="100%" fill="#071426" fill-opacity="0.92"/><rect x="0" y="0" width="${Math.max(6, Math.round(width * 0.008))}" height="100%" fill="#3b82f6"/><line x1="${horizontalPadding}" y1="${dividerY}" x2="${width - horizontalPadding}" y2="${dividerY}" stroke="#60a5fa" stroke-opacity="0.55" stroke-width="2"/>${titlePath}${rowText}</svg>`);
 
   return image
     .composite([{ input: overlay, gravity: 'south' }])
