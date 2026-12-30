@@ -48,6 +48,15 @@ export async function requestSiteAccess(siteId: string, requesterId: string) {
   `, [siteId, requesterId]);
 }
 
+export async function getSiteAccessRequestStatus(siteId: string, requesterId: string) {
+  const row = await getOne<{ status: SiteAccessRequestStatus }>(`
+    SELECT status FROM site_access_requests
+    WHERE site_id = $1 AND requester_id = $2
+    ORDER BY created_at DESC LIMIT 1
+  `, [siteId, requesterId]);
+  return row?.status || null;
+}
+
 export async function getSiteAccessRequestsForHost(hostId: string) {
   return getMany(`
     SELECT r.*, s.site_name, s.site_code, u.full_name AS requester_name, u.email AS requester_email

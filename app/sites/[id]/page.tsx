@@ -23,7 +23,7 @@ import { PhotoGallery } from '@/components/photos/photo-gallery';
 import { SiteAccessRequestForm } from '@/components/site-access-request-form';
 import { SiteAccessRequests } from '@/components/site-access-requests';
 import { SiteAccessGrants } from '@/components/site-access-grants';
-import { getSiteAccessRequestsForHost, getSiteGrantsForHost } from '@/lib/queries/site-access';
+import { getSiteAccessRequestsForHost, getSiteGrantsForHost, getSiteAccessRequestStatus } from '@/lib/queries/site-access';
 import {
   MapPin,
   Layers,
@@ -61,7 +61,7 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
           <p>{[basic.address, basic.village, basic.taluka, basic.district, basic.state, basic.pincode].filter(Boolean).join(', ') || 'Location not provided'}</p>
         </div>
         <p className="text-sm text-[#5A6A85]">You can see this basic information. Request access to view and edit the complete site history.</p>
-        <SiteAccessRequestForm siteId={id} />
+        <SiteAccessRequestForm siteId={id} initialStatus={await getSiteAccessRequestStatus(id, user.id)} />
       </div>
     );
   }
