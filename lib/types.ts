@@ -42,6 +42,7 @@ export interface Site {
   first_inspection_date: string | null;
   last_inspection_date: string | null;
   created_by: string | null;
+  host_id: string | null;
   created_at: string;
   updated_at: string;
 }

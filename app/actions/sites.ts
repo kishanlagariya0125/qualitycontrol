@@ -7,6 +7,7 @@ import { createSite, updateSite, deleteSite } from '@/lib/queries/sites';
 import { createSiteSchema, updateSiteSchema } from '@/lib/validations';
 import { ActionState, StructureType, SiteStatus } from '@/lib/types';
 import { getErrorCode } from '@/lib/format';
+import { grantSiteEmails } from '@/lib/queries/site-access';
 
 export async function createSiteAction(_prevState: ActionState | null, formData: FormData): Promise<ActionState | never> {
   const user = await requireRole(['ADMIN', 'OFFICER']);
@@ -28,6 +29,7 @@ export async function createSiteAction(_prevState: ActionState | null, formData:
     gpsAccuracyM: formData.get('gpsAccuracyM') ? parseFloat(formData.get('gpsAccuracyM') as string) : null,
     locationConfirmed: formData.get('locationConfirmed') === 'true',
     status: (formData.get('status') as SiteStatus) || 'ACTIVE',
+    authorizedEmails: (formData.get('authorizedEmails') as string || '').split(/[\n,;]+/).map((email) => email.trim().toLowerCase()).filter(Boolean),
   };
 
   const validation = createSiteSchema.safeParse(data);
@@ -43,6 +45,7 @@ export async function createSiteAction(_prevState: ActionState | null, formData:
     });
     if (!created) return { error: 'Failed to create site record' };
     siteId = created.id;
+    await grantSiteEmails(siteId, data.authorizedEmails, user.id);
   } catch (error: unknown) {
     console.error('Create site error:', error);
     if (getErrorCode(error) === '23505') {

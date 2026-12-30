@@ -1,5 +1,6 @@
 import { getOne, getMany, execute } from '@/lib/db';
 import { Site, StructureType, SiteStatus } from '@/lib/types';
+import { getSession } from '@/lib/auth';
 
 export interface SiteFilterOptions {
   search?: string;
@@ -9,14 +10,22 @@ export interface SiteFilterOptions {
   taluka?: string;
   limit?: number;
   offset?: number;
+  viewerId?: string;
 }
 
 export async function getSites(options: SiteFilterOptions = {}) {
-  const { search, structureType, status, district, taluka, limit = 50, offset = 0 } = options;
+  const { search, structureType, status, district, taluka, limit = 50, offset = 0, viewerId } = options;
 
   let sql = `
     SELECT 
       s.*,
+      EXISTS (
+        SELECT 1 FROM users viewer
+        WHERE viewer.id = $1 AND viewer.is_active = TRUE AND (
+          viewer.role = 'ADMIN' OR s.host_id = viewer.id OR s.created_by = viewer.id OR
+          EXISTS (SELECT 1 FROM site_access_grants g WHERE g.site_id = s.id AND g.user_id = viewer.id AND g.revoked_at IS NULL)
+        )
+      ) AS can_access,
       COUNT(DISTINCT v.id)::int as visit_count,
       COUNT(DISTINCT i.id) FILTER (WHERE i.status != 'CLOSED')::int as open_issues_count,
       COUNT(DISTINCT i.id) FILTER (WHERE i.status = 'CLOSED')::int as closed_issues_count
@@ -26,8 +35,8 @@ export async function getSites(options: SiteFilterOptions = {}) {
     WHERE 1=1
   `;
 
-  const params: unknown[] = [];
-  let paramIdx = 1;
+  const params: unknown[] = [viewerId || null];
+  let paramIdx = 2;
 
   if (search && search.trim() !== '') {
     const term = `%${search.trim()}%`;
@@ -72,10 +81,11 @@ export async function getSites(options: SiteFilterOptions = {}) {
   sql += ` GROUP BY s.id ORDER BY s.created_at DESC LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`;
   params.push(limit, offset);
 
-  return getMany<Site & { visit_count: number; open_issues_count: number; closed_issues_count: number }>(sql, params);
+  return getMany<Site & { can_access: boolean; visit_count: number; open_issues_count: number; closed_issues_count: number }>(sql, params);
 }
 
 export async function getSiteById(id: string) {
+  const viewer = await getSession();
   const sql = `
     SELECT 
       s.*,
@@ -83,8 +93,22 @@ export async function getSiteById(id: string) {
     FROM sites s
     LEFT JOIN users u ON s.created_by = u.id
     WHERE s.id = $1
+      AND EXISTS (
+        SELECT 1 FROM users viewer
+        WHERE viewer.id = $2 AND viewer.is_active = TRUE AND (
+          viewer.role = 'ADMIN' OR s.host_id = viewer.id OR s.created_by = viewer.id OR
+          EXISTS (SELECT 1 FROM site_access_grants g WHERE g.site_id = s.id AND g.user_id = viewer.id AND g.revoked_at IS NULL)
+        )
+      )
   `;
-  return getOne<Site & { creator_name?: string }>(sql, [id]);
+  return getOne<Site & { creator_name?: string }>(sql, [id, viewer?.id || null]);
+}
+
+export async function getSiteBasicById(id: string) {
+  return getOne<Pick<Site, 'id' | 'site_code' | 'site_name' | 'village' | 'taluka' | 'district' | 'state' | 'pincode' | 'address' | 'status'>>(`
+    SELECT id, site_code, site_name, village, taluka, district, state, pincode, address, status
+    FROM sites WHERE id = $1
+  `, [id]);
 }
 
 export async function getSiteProfileSummary(siteId: string) {
@@ -135,8 +159,8 @@ export async function createSite(data: {
     INSERT INTO sites (
       site_code, site_name, structure_type, description, village,
       taluka, district, state, pincode, latitude, longitude, address,
-      location_source, gps_accuracy_m, status, created_by
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+      location_source, gps_accuracy_m, status, created_by, host_id
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $16)
     RETURNING *
   `;
   const params = [

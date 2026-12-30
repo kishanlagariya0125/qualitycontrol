@@ -11,6 +11,7 @@ interface SiteCardProps {
     visit_count?: number;
     open_issues_count?: number;
     closed_issues_count?: number;
+    can_access?: boolean;
   };
 }
 
@@ -42,6 +43,12 @@ export function SiteCard({ site }: SiteCardProps) {
       </CardHeader>
 
       <CardContent className="px-4 py-3 text-xs text-[#5A6A85] border-t border-b border-[#EAEFF4] bg-[#F8FAFC]">
+        {site.can_access === false ? (
+          <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-3 text-amber-800">
+            Basic information only. Open the site to request access from its host.
+          </div>
+        ) : (
+          <>
         <div className="grid grid-cols-2 gap-2 py-0.5">
           <div className="flex items-center gap-1.5">
             <Layers className="h-3.5 w-3.5 text-[#5D87FF] shrink-0" />
@@ -52,6 +59,8 @@ export function SiteCard({ site }: SiteCardProps) {
             <span>Open Defects: <strong className={site.open_issues_count ? 'text-[#FA896B] font-bold' : 'text-[#2A3547]'}>{site.open_issues_count ?? 0}</strong></span>
           </div>
         </div>
+          </>
+        )}
         <div className="flex items-center justify-between text-[11px] text-[#7C8FAC] pt-2 border-t border-[#EAEFF4] mt-2">
           <span className="flex items-center gap-1">
             <Calendar className="h-3 w-3 text-[#7C8FAC]" /> First: {formatDate(site.first_inspection_date)}
@@ -67,7 +76,7 @@ export function SiteCard({ site }: SiteCardProps) {
           href={`/sites/${site.id}`}
           className="w-full inline-flex items-center justify-between text-xs font-bold text-[#5D87FF] hover:text-[#4570EA] group"
         >
-          <span>Open Site Profile & History</span>
+          <span>{site.can_access === false ? 'View site / Request access' : 'Open Site Profile & History'}</span>
           <ArrowRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform" />
         </Link>
       </CardFooter>

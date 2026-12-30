@@ -22,7 +22,7 @@ interface SitesPageProps {
 }
 
 export default async function SitesPage({ searchParams }: SitesPageProps) {
-  await requireAuth();
+  const user = await requireAuth();
   const params = await searchParams;
   const search = params.search || '';
   const selectedType = params.type && validTypes.has(params.type) ? params.type as StructureType : 'ALL';
@@ -33,6 +33,7 @@ export default async function SitesPage({ searchParams }: SitesPageProps) {
     structureType: selectedType,
     status: selectedStatus,
     limit: 100,
+    viewerId: user.id,
   });
 
   return (

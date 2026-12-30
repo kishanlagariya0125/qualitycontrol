@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   getSiteById,
+  getSiteBasicById,
   getSiteProfileSummary,
   getSiteTimeline,
 } from '@/lib/queries/sites';
@@ -19,6 +20,10 @@ import { SiteStatusBadge, IssueSeverityBadge, IssueStatusBadge, TestResultBadge,
 import { formatDate, formatSiteLocation, formatStructureType, formatTestType, isUuid } from '@/lib/format';
 import { requireAuth } from '@/lib/auth';
 import { PhotoGallery } from '@/components/photos/photo-gallery';
+import { SiteAccessRequestForm } from '@/components/site-access-request-form';
+import { SiteAccessRequests } from '@/components/site-access-requests';
+import { SiteAccessGrants } from '@/components/site-access-grants';
+import { getSiteAccessRequestsForHost, getSiteGrantsForHost } from '@/lib/queries/site-access';
 import {
   MapPin,
   Layers,
@@ -41,7 +46,32 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
   const user = await requireAuth();
 
   const site = await getSiteById(id);
-  if (!site) notFound();
+  if (!site) {
+    const basic = await getSiteBasicById(id);
+    if (!basic) notFound();
+    return (
+      <div className="max-w-2xl mx-auto modernize-card p-8 space-y-5">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-[#5D87FF]">Site access required</p>
+          <h1 className="text-2xl font-extrabold text-[#2A3547] mt-1">{basic.site_name}</h1>
+          <p className="font-mono text-sm text-[#5A6A85]">{basic.site_code}</p>
+        </div>
+        <div className="rounded-xl bg-[#F8FAFC] border border-[#EAEFF4] p-4 text-sm text-[#5A6A85]">
+          <p className="font-semibold text-[#2A3547]">Basic location</p>
+          <p>{[basic.address, basic.village, basic.taluka, basic.district, basic.state, basic.pincode].filter(Boolean).join(', ') || 'Location not provided'}</p>
+        </div>
+        <p className="text-sm text-[#5A6A85]">You can see this basic information. Request access to view and edit the complete site history.</p>
+        <SiteAccessRequestForm siteId={id} />
+      </div>
+    );
+  }
+
+  const accessRequests = (user.role === 'ADMIN' || site.host_id === user.id)
+    ? await getSiteAccessRequestsForHost(site.host_id || user.id)
+    : [];
+  const accessGrants = (user.role === 'ADMIN' || site.host_id === user.id)
+    ? await getSiteGrantsForHost(id, site.host_id || user.id)
+    : [];
 
   const summary = await getSiteProfileSummary(id);
   const visits = await getVisitsBySiteId(id);
@@ -56,6 +86,8 @@ export default async function SiteProfilePage({ params, searchParams }: SiteProf
 
   return (
     <div className="space-y-6">
+      <SiteAccessRequests siteId={id} requests={accessRequests as { id: string; requester_name?: string; requester_email: string; created_at: string }[]} />
+      <SiteAccessGrants siteId={id} grants={accessGrants} />
       {/* Site Header Banner - Modernize Gradient */}
       <div className="bg-gradient-to-r from-[#001138] to-[#001e66] text-white rounded-2xl p-6 shadow-md border border-blue-900/40">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">

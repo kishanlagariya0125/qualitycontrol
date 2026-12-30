@@ -119,6 +119,20 @@ export default function NewSitePage() {
               />
             </div>
 
+            <div className="space-y-1.5">
+              <Label htmlFor="authorizedEmails" className="text-xs font-semibold text-slate-700">
+                Authorized Officers (optional)
+              </Label>
+              <Textarea
+                id="authorizedEmails"
+                name="authorizedEmails"
+                rows={2}
+                placeholder="Enter officer email addresses separated by commas or new lines"
+                className="text-xs bg-slate-50 border-slate-300"
+              />
+              <p className="text-[11px] text-slate-500">These officers receive permanent view and edit access to this site after signing in.</p>
+            </div>
+
             {/* Location Details */}
             <div className="pt-2 border-t border-slate-100 space-y-3">
               <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">

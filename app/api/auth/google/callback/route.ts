@@ -97,6 +97,10 @@ export async function GET(request: Request) {
     if (!user.google_subject) {
       await query('UPDATE users SET google_subject = $1, updated_at = NOW() WHERE id = $2', [googleUser.sub, user.id]);
     }
+    await query(
+      'UPDATE site_access_grants SET user_id = $1 WHERE lower(email) = $2 AND user_id IS NULL',
+      [user.id, email],
+    );
 
     await setSession({
       id: user.id,
