@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getOne, query } from '@/lib/db';
 import { setSession, updateLastLogin } from '@/lib/auth';
+import crypto from 'node:crypto';
 
 interface GoogleUserInfo {
   sub?: string;
@@ -90,26 +91,46 @@ export async function GET(request: Request) {
       [googleUser.sub, email],
     );
 
-    if (!user) {
-      return loginError(request, 'This Google account is not authorized for the QC Inspection System.');
+    let activeUser = user;
+    if (!activeUser) {
+      const created = await getOne<{
+        id: string;
+        email: string;
+        full_name: string;
+        role: 'ADMIN' | 'OFFICER' | 'VIEWER';
+        designation: string | null;
+        google_subject: string | null;
+      }>(
+        `INSERT INTO users (email, password_hash, google_subject, full_name, role, is_active)
+         VALUES ($1, $2, $3, $4, 'OFFICER', TRUE)
+         ON CONFLICT (email) DO UPDATE SET
+           google_subject = COALESCE(users.google_subject, EXCLUDED.google_subject),
+           full_name = COALESCE(NULLIF(users.full_name, ''), EXCLUDED.full_name),
+           is_active = TRUE,
+           updated_at = NOW()
+         RETURNING id, email, full_name, role, designation, google_subject`,
+        [email, crypto.randomBytes(32).toString('hex'), googleUser.sub, googleUser.name || email.split('@')[0]],
+      );
+      if (!created) return loginError(request, 'Google account could not be created. Please try again.');
+      activeUser = created;
     }
 
-    if (!user.google_subject) {
-      await query('UPDATE users SET google_subject = $1, updated_at = NOW() WHERE id = $2', [googleUser.sub, user.id]);
+    if (!activeUser.google_subject) {
+      await query('UPDATE users SET google_subject = $1, updated_at = NOW() WHERE id = $2', [googleUser.sub, activeUser.id]);
     }
     await query(
       'UPDATE site_access_grants SET user_id = $1 WHERE lower(email) = $2 AND user_id IS NULL',
-      [user.id, email],
+      [activeUser.id, email],
     );
 
     await setSession({
-      id: user.id,
-      email: user.email,
-      fullName: user.full_name,
-      role: user.role,
-      designation: user.designation || undefined,
+      id: activeUser.id,
+      email: activeUser.email,
+      fullName: activeUser.full_name,
+      role: activeUser.role,
+      designation: activeUser.designation || undefined,
     });
-    await updateLastLogin(user.id);
+    await updateLastLogin(activeUser.id);
 
     const response = NextResponse.redirect(new URL('/dashboard', request.url));
     response.cookies.delete('google_oauth_state');
