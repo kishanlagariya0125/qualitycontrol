@@ -73,6 +73,14 @@ export async function getSiteHostId(siteId: string) {
   return row?.host_id || null;
 }
 
+export async function getSiteHostContact(siteId: string) {
+  return getOne<{ email: string; full_name: string; site_name: string; site_code: string }>(`
+    SELECT u.email, u.full_name, s.site_name, s.site_code
+    FROM sites s JOIN users u ON u.id = s.host_id
+    WHERE s.id = $1 AND u.is_active = TRUE
+  `, [siteId]);
+}
+
 export async function reviewSiteAccessRequest(requestId: string, hostId: string, status: 'APPROVED' | 'REJECTED') {
   const result = await getOne<{ id: string; site_id: string; requester_id: string }>(`
     UPDATE site_access_requests r
