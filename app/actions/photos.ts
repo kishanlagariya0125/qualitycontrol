@@ -104,7 +104,8 @@ export async function uploadPhotoAction(siteId: string, visitId: string | undefi
   const pincode = locationSource === 'UNAVAILABLE' ? null : readText(formData, 'pincode', 20);
   if (pincode && !/^\d{6}$/.test(pincode)) return { error: 'Pincode must be a valid 6-digit Indian pincode.' };
   const locationText = [village, taluka, district, state].filter(Boolean).join(', ');
-  const addressForStamp = [locationText, pincode].filter(Boolean).join(' - ') || capturedAddress;
+  const areaAddress = [locationText, pincode].filter(Boolean).join(' - ');
+  const addressForStamp = capturedAddress || areaAddress;
 
   let originalObjectKey: string | undefined;
   let stampedObjectKey: string | undefined;
@@ -132,8 +133,10 @@ export async function uploadPhotoAction(siteId: string, visitId: string | undefi
       state,
       pincode,
       address: addressForStamp,
+      description,
       latitude: locationSource === 'UNAVAILABLE' ? null : latitude,
       longitude: locationSource === 'UNAVAILABLE' ? null : longitude,
+      accuracyMeters: locationSource === 'CURRENT_LOCATION' ? accuracyMeters : null,
       capturedAt,
       officerName: user.fullName,
       locationSource,
