@@ -170,6 +170,17 @@ export async function getPendingOfficerRoleRequests() {
   `);
 }
 
+export async function getUserProfilesForAdmin() {
+  return getMany<{
+    id: string; email: string; full_name: string; role: 'ADMIN' | 'OFFICER' | 'VIEWER';
+    first_name: string | null; middle_name: string | null; last_name: string | null;
+    hrpn_number: string | null; phone: string | null; office_name: string | null; is_active: boolean;
+  }>(`
+    SELECT id, email, full_name, role, first_name, middle_name, last_name, hrpn_number, phone, office_name, is_active
+    FROM users ORDER BY created_at DESC
+  `);
+}
+
 export async function reviewOfficerRoleRequest(requestId: string, adminId: string, status: 'APPROVED' | 'REJECTED') {
   return transaction(async (tx) => {
     const request = await tx.getOne<{ id: string; user_id: string }>(`
