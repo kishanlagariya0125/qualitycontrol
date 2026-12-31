@@ -29,15 +29,43 @@ async function runMigration() {
     const migrations = fs.readdirSync(migrationDir)
       .filter((file) => /^\d+_.+\.sql$/.test(file))
       .sort();
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS schema_migrations (
+        filename VARCHAR(255) PRIMARY KEY,
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
     const baseSchemaExists = await pool.query("SELECT to_regclass('public.sites') IS NOT NULL AS exists");
-    for (const file of migrations) {
-      if (file === '001_initial.sql' && baseSchemaExists.rows[0].exists) {
-        console.log('Skipping 001_initial.sql because the existing base schema is present.');
-        continue;
+    const applied = await pool.query('SELECT filename FROM schema_migrations');
+    const appliedNames = new Set(applied.rows.map((row) => row.filename));
+
+    // Databases created before the migration ledger existed already contain the
+    // base schema and migrations 001-008. Baseline those files, then safely
+    // apply the newer additive migrations through the normal ledger.
+    if (baseSchemaExists.rows[0].exists && appliedNames.size === 0) {
+      for (const file of migrations.filter((name) => /^(00[1-8])_/.test(name))) {
+        await pool.query('INSERT INTO schema_migrations (filename) VALUES ($1) ON CONFLICT DO NOTHING', [file]);
+        appliedNames.add(file);
       }
+    }
+
+    for (const file of migrations) {
+      if (appliedNames.has(file)) continue;
       const sqlPath = path.join(migrationDir, file);
       console.log(`Running migration from: ${sqlPath}`);
-      await pool.query(fs.readFileSync(sqlPath, 'utf-8'));
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(fs.readFileSync(sqlPath, 'utf-8'));
+        await client.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [file]);
+        await client.query('COMMIT');
+        appliedNames.add(file);
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
     }
     console.log('✓ Migration executed successfully.');
   } catch (err) {
