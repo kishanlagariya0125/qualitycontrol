@@ -64,7 +64,10 @@ export async function GET(request: Request) {
       }),
       cache: 'no-store',
     });
-    if (!tokenResponse.ok) throw new Error(`Google token exchange failed with ${tokenResponse.status}`);
+    if (!tokenResponse.ok) {
+      console.error('Google token exchange failed:', tokenResponse.status);
+      return loginError(request, 'Google OAuth configuration is incorrect. Check the production redirect URI and client secret.');
+    }
     const tokens = await tokenResponse.json() as { access_token?: string };
     if (!tokens.access_token) throw new Error('Google did not return an access token');
 
@@ -72,7 +75,10 @@ export async function GET(request: Request) {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
       cache: 'no-store',
     });
-    if (!userInfoResponse.ok) throw new Error(`Google user info failed with ${userInfoResponse.status}`);
+    if (!userInfoResponse.ok) {
+      console.error('Google user info request failed:', userInfoResponse.status);
+      return loginError(request, 'Google account information could not be read. Please try again.');
+    }
     const googleUser = await userInfoResponse.json() as GoogleUserInfo;
     const email = googleUser.email?.toLowerCase().trim();
     if (!googleUser.sub || !email || googleUser.email_verified !== true) {
@@ -142,6 +148,10 @@ export async function GET(request: Request) {
     return response;
   } catch (error: unknown) {
     console.error('Google OAuth callback error:', error);
+    const code = (error as { code?: string }).code;
+    if (code === '42703' || code === '42P01') {
+      return loginError(request, 'The production database is missing the latest migrations. Run all database migrations and redeploy.');
+    }
     return loginError(request, 'Google sign-in failed. Please try again.');
   }
 }
