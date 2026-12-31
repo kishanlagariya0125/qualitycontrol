@@ -28,11 +28,13 @@ import { requireAuth } from '@/lib/auth';
 import { getLatestOfficerRoleRequest, getPendingOfficerRoleRequests } from '@/lib/queries/site-access';
 import { OfficerRoleRequestPanel } from '@/components/officer-role-request-panel';
 import { OfficerRoleAdminPanel } from '@/components/officer-role-admin-panel';
+import { getSubdivisionsForUser } from '@/lib/queries/site-access';
 
 export default async function DashboardPage() {
   const user = await requireAuth();
   const roleRequest = user.role === 'VIEWER' ? await getLatestOfficerRoleRequest(user.id) : null;
   const pendingRoleRequests = user.role === 'ADMIN' ? await getPendingOfficerRoleRequests() : [];
+  const subdivisions = await getSubdivisionsForUser(user.id, user.role);
   const stats = await getDashboardStats();
   const upcomingVisits = await getUpcomingVisits(5);
   const recentInspections = await getRecentInspections(5);
@@ -44,6 +46,7 @@ export default async function DashboardPage() {
     <div className="space-y-6">
       {user.role === 'VIEWER' && <OfficerRoleRequestPanel status={roleRequest?.status || null} />}
       {user.role === 'ADMIN' && <OfficerRoleAdminPanel requests={pendingRoleRequests} />}
+      <section className="space-y-3"><div className="flex items-center justify-between"><div><h2 className="text-lg font-bold text-[#2A3547]">Sub-divisions</h2><p className="text-sm text-[#5A6A85]">Open a sub-division to view its sites.</p></div><Button asChild size="sm" className="bg-[#5D87FF] text-white"><Link href="/subdivisions/new">Create sub-division</Link></Button></div>{subdivisions.length === 0 ? <div className="modernize-card p-5 text-sm text-[#5A6A85]">No sub-divisions yet. Create your first sub-division.</div> : <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{subdivisions.map((item) => <Link key={item.id} href={`/subdivisions/${item.id}`} className="modernize-card p-4 hover:border-[#5D87FF]"><h3 className="font-bold text-[#2A3547]">{item.name}</h3><p className="mt-1 text-xs text-[#5A6A85]">Deputy: {item.deputy_name}</p><p className="mt-2 text-sm font-semibold text-[#5D87FF]">{item.site_count} site(s)</p></Link>)}</div>}</section>
       {/* Modernize Dashboard Welcome Banner */}
       <div className="bg-gradient-to-r from-[#5D87FF] to-[#4570EA] text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>

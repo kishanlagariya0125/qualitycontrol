@@ -1,5 +1,35 @@
 import { getMany, getOne, execute, transaction } from '@/lib/db';
 
+export async function getSubdivisionsForUser(userId: string, role: string) {
+  return getMany<{
+    id: string; name: string; deputy_name: string; deputy_mobile: string; created_by: string; site_count: number;
+  }>(`
+    SELECT d.*, COUNT(s.id)::int AS site_count
+    FROM subdivisions d LEFT JOIN sites s ON s.subdivision_id = d.id
+    WHERE $2 = 'ADMIN' OR d.created_by = $1
+    GROUP BY d.id ORDER BY d.name
+  `, [userId, role]);
+}
+
+export async function createSubdivision(data: { name: string; deputyName: string; deputyMobile: string; createdBy: string }) {
+  return getOne(`
+    INSERT INTO subdivisions (name, deputy_name, deputy_mobile, created_by)
+    VALUES ($1, $2, $3, $4) RETURNING *
+  `, [data.name, data.deputyName, data.deputyMobile, data.createdBy]);
+}
+
+export async function getSubdivisionById(id: string, userId: string, role: string) {
+  return getOne(`
+    SELECT d.*, u.full_name AS creator_name
+    FROM subdivisions d JOIN users u ON u.id = d.created_by
+    WHERE d.id = $1 AND ($3 = 'ADMIN' OR d.created_by = $2)
+  `, [id, userId, role]);
+}
+
+export async function getSitesForSubdivision(id: string) {
+  return getMany(`SELECT * FROM sites WHERE subdivision_id = $1 ORDER BY site_name`, [id]);
+}
+
 export type SiteAccessRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'REVOKED';
 
 export async function canAccessSite(siteId: string, userId: string) {

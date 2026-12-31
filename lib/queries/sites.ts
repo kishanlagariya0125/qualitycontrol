@@ -8,6 +8,7 @@ export interface SiteFilterOptions {
   status?: SiteStatus | 'ALL';
   district?: string;
   taluka?: string;
+  subdivisionId?: string;
   limit?: number;
   offset?: number;
   viewerId?: string;
@@ -75,6 +76,12 @@ export async function getSites(options: SiteFilterOptions = {}) {
   if (taluka) {
     sql += ` AND s.taluka = $${paramIdx}`;
     params.push(taluka);
+    paramIdx++;
+  }
+
+  if (options.subdivisionId) {
+    sql += ` AND s.subdivision_id = $${paramIdx}`;
+    params.push(options.subdivisionId);
     paramIdx++;
   }
 
@@ -154,13 +161,16 @@ export async function createSite(data: {
   gpsAccuracyM?: number | null;
   status?: SiteStatus;
   userId: string;
+  subdivisionId: string;
+  soName: string;
+  soMobile: string;
 }) {
   const sql = `
     INSERT INTO sites (
       site_code, site_name, structure_type, description, village,
       taluka, district, state, pincode, latitude, longitude, address,
-      location_source, gps_accuracy_m, status, created_by, host_id
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $16)
+      location_source, gps_accuracy_m, status, created_by, host_id, subdivision_id, so_name, so_mobile
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $16, $17, $18, $19)
     RETURNING *
   `;
   const params = [
@@ -180,6 +190,9 @@ export async function createSite(data: {
     data.gpsAccuracyM ?? null,
     data.status || 'ACTIVE',
     data.userId,
+    data.subdivisionId,
+    data.soName,
+    data.soMobile,
   ];
   return getOne<Site>(sql, params);
 }

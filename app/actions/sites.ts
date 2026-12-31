@@ -29,6 +29,9 @@ export async function createSiteAction(_prevState: ActionState | null, formData:
     gpsAccuracyM: formData.get('gpsAccuracyM') ? parseFloat(formData.get('gpsAccuracyM') as string) : null,
     locationConfirmed: formData.get('locationConfirmed') === 'true',
     status: (formData.get('status') as SiteStatus) || 'ACTIVE',
+    subdivisionId: String(formData.get('subdivisionId') || ''),
+    soName: String(formData.get('soName') || '').trim(),
+    soMobile: String(formData.get('soMobile') || '').trim(),
     authorizedEmails: (formData.get('authorizedEmails') as string || '').split(/[\n,;]+/).map((email) => email.trim().toLowerCase()).filter(Boolean),
   };
 
@@ -42,6 +45,9 @@ export async function createSiteAction(_prevState: ActionState | null, formData:
     const created = await createSite({
       ...data,
       userId: user.id,
+      subdivisionId: data.subdivisionId,
+      soName: data.soName,
+      soMobile: data.soMobile,
     });
     if (!created) return { error: 'Failed to create site record' };
     siteId = created.id;

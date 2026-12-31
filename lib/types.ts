@@ -13,6 +13,9 @@ export interface User {
   hrpn_number?: string | null;
   office_name?: string | null;
   profile_completed_at?: string | null;
+  subdivision_id?: string | null;
+  so_name?: string | null;
+  so_mobile?: string | null;
   designation: string | null;
   phone: string | null;
   is_active: boolean;

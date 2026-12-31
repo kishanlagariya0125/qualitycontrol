@@ -14,6 +14,12 @@ import { structureTypes, siteStatuses } from '@/lib/validations';
 import { formatStructureType, formatSiteStatus } from '@/lib/format';
 import { LocationEditor } from '@/components/location/location-editor';
 
+function SubdivisionSelector() {
+  const [subdivisions, setSubdivisions] = React.useState<Array<{ id: string; name: string }>>([]);
+  React.useEffect(() => { fetch('/api/subdivisions').then((response) => response.ok ? response.json() : []).then(setSubdivisions).catch(() => undefined); }, []);
+  return <select id="subdivisionId" name="subdivisionId" required className="w-full bg-slate-50 border border-slate-300 text-xs rounded-md px-3 py-2 text-slate-900"><option value="">Select sub-division</option>{subdivisions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>;
+}
+
 export default function NewSitePage() {
   const [state, formAction, isPending] = useActionState(createSiteAction, null);
 
@@ -61,6 +67,7 @@ export default function NewSitePage() {
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="subdivisionId" className="text-xs font-semibold text-slate-700">Sub-division *</Label><SubdivisionSelector /><p className="text-[11px] text-slate-500">Need a new one? <Link href="/subdivisions/new" className="text-blue-700 font-semibold">Create sub-division</Link></p></div>
               <div className="space-y-1.5">
                 <Label htmlFor="siteCode" className="text-xs font-semibold text-slate-700">
                   Site Code (Unique) *
@@ -91,6 +98,11 @@ export default function NewSitePage() {
                   ))}
                 </select>
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-100 pt-4">
+              <div className="space-y-1.5"><Label htmlFor="soName" className="text-xs font-semibold text-slate-700">SO name *</Label><Input id="soName" name="soName" required className="text-xs bg-slate-50 border-slate-300" /></div>
+              <div className="space-y-1.5"><Label htmlFor="soMobile" className="text-xs font-semibold text-slate-700">SO mobile number *</Label><Input id="soMobile" name="soMobile" required inputMode="numeric" pattern="[0-9]{10}" maxLength={10} minLength={10} className="text-xs bg-slate-50 border-slate-300" /></div>
             </div>
 
             <div className="space-y-1.5">

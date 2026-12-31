@@ -88,12 +88,15 @@ const validateCoordinatePair = <T extends { latitude?: number | null; longitude?
   });
 
 export const createSiteSchema = validateCoordinatePair(z.object({
+  subdivisionId: z.string().uuid('Sub-division is required'),
   siteCode: z.string().min(1, 'Site code is required').max(50),
   siteName: z.string().min(1, 'Site name is required').max(500),
   structureType: z.enum(structureTypes),
   description: z.string().optional(),
   ...siteLocationFields,
   status: z.enum(siteStatuses).default('ACTIVE'),
+  soName: z.string().min(1, 'SO name is required').max(255),
+  soMobile: z.string().regex(/^\d{10}$/, 'SO mobile number must be 10 digits'),
 }));
 
 export const updateSiteSchema = validateCoordinatePair(z.object({
