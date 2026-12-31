@@ -25,9 +25,14 @@ import {
 import { IssueSeverityBadge, IssueStatusBadge, TestResultBadge } from '@/components/status-badge';
 import { formatDate } from '@/lib/format';
 import { requireAuth } from '@/lib/auth';
+import { getLatestOfficerRoleRequest, getPendingOfficerRoleRequests } from '@/lib/queries/site-access';
+import { OfficerRoleRequestPanel } from '@/components/officer-role-request-panel';
+import { OfficerRoleAdminPanel } from '@/components/officer-role-admin-panel';
 
 export default async function DashboardPage() {
-  await requireAuth();
+  const user = await requireAuth();
+  const roleRequest = user.role === 'VIEWER' ? await getLatestOfficerRoleRequest(user.id) : null;
+  const pendingRoleRequests = user.role === 'ADMIN' ? await getPendingOfficerRoleRequests() : [];
   const stats = await getDashboardStats();
   const upcomingVisits = await getUpcomingVisits(5);
   const recentInspections = await getRecentInspections(5);
@@ -37,6 +42,8 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      {user.role === 'VIEWER' && <OfficerRoleRequestPanel status={roleRequest?.status || null} />}
+      {user.role === 'ADMIN' && <OfficerRoleAdminPanel requests={pendingRoleRequests} />}
       {/* Modernize Dashboard Welcome Banner */}
       <div className="bg-gradient-to-r from-[#5D87FF] to-[#4570EA] text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>

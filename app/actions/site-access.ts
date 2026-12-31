@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireRole } from '@/lib/auth';
+import { requireAuth, requireRole } from '@/lib/auth';
 import { requestSiteAccess, reviewSiteAccessRequest, getSiteHostId, revokeSiteAccess, getSiteHostContact } from '@/lib/queries/site-access';
 
 function escapeHtml(value: string) {
@@ -33,7 +33,7 @@ async function notifyHostOfAccessRequest(siteId: string, requesterEmail: string)
 
 export async function requestSiteAccessAction(siteId: string): Promise<{ success?: string; error?: string }> {
   try {
-    const user = await requireRole(['ADMIN', 'OFFICER']);
+    const user = await requireAuth();
     await requestSiteAccess(siteId, user.id);
     await notifyHostOfAccessRequest(siteId, user.email).catch((error) => {
       console.error('Host access notification error:', error);

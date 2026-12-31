@@ -102,7 +102,7 @@ export async function GET(request: Request) {
         google_subject: string | null;
       }>(
         `INSERT INTO users (email, password_hash, google_subject, full_name, role, is_active)
-         VALUES ($1, $2, $3, $4, 'OFFICER', TRUE)
+         VALUES ($1, $2, $3, $4, 'VIEWER', TRUE)
          ON CONFLICT (email) DO UPDATE SET
            google_subject = COALESCE(users.google_subject, EXCLUDED.google_subject),
            full_name = COALESCE(NULLIF(users.full_name, ''), EXCLUDED.full_name),

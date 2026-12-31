@@ -127,3 +127,59 @@ export async function getPinnedSiteIds(userId: string) {
   const rows = await getMany<{ site_id: string }>('SELECT site_id FROM dashboard_site_pins WHERE user_id = $1', [userId]);
   return rows.map((row) => row.site_id);
 }
+
+export type OfficerRoleRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export async function getLatestOfficerRoleRequest(userId: string) {
+  return getOne<{ id: string; status: OfficerRoleRequestStatus; requested_at: string; reviewed_at: string | null }>(`
+    SELECT id, status, requested_at, reviewed_at
+    FROM officer_role_requests WHERE user_id = $1
+    ORDER BY requested_at DESC LIMIT 1
+  `, [userId]);
+}
+
+export async function createOfficerRoleRequest(userId: string) {
+  const recent = await getOne<{ id: string; status: OfficerRoleRequestStatus; requested_at: string }>(`
+    SELECT id, status, requested_at FROM officer_role_requests
+    WHERE user_id = $1 AND requested_at > NOW() - INTERVAL '24 hours'
+    ORDER BY requested_at DESC LIMIT 1
+  `, [userId]);
+  if (recent) return { request: recent, cooldown: true };
+  const request = await getOne<{ id: string; status: OfficerRoleRequestStatus; requested_at: string }>(`
+    INSERT INTO officer_role_requests (user_id) VALUES ($1)
+    RETURNING id, status, requested_at
+  `, [userId]);
+  return { request, cooldown: false };
+}
+
+export async function getAdminContacts() {
+  return getMany<{ id: string; email: string; full_name: string }>(`
+    SELECT id, email, full_name FROM users
+    WHERE role = 'ADMIN' AND is_active = TRUE ORDER BY email
+  `);
+}
+
+export async function getPendingOfficerRoleRequests() {
+  return getMany<{
+    id: string; user_id: string; email: string; full_name: string; requested_at: string;
+  }>(`
+    SELECT r.id, r.user_id, u.email, u.full_name, r.requested_at
+    FROM officer_role_requests r JOIN users u ON u.id = r.user_id
+    WHERE r.status = 'PENDING' AND u.is_active = TRUE
+    ORDER BY r.requested_at ASC
+  `);
+}
+
+export async function reviewOfficerRoleRequest(requestId: string, adminId: string, status: 'APPROVED' | 'REJECTED') {
+  return transaction(async (tx) => {
+    const request = await tx.getOne<{ id: string; user_id: string }>(`
+      UPDATE officer_role_requests r SET status = $1, reviewed_by = $2, reviewed_at = NOW()
+      FROM users a WHERE r.id = $3 AND a.id = $2 AND a.role = 'ADMIN' AND r.status = 'PENDING'
+      RETURNING r.id, r.user_id
+    `, [status, adminId, requestId]);
+    if (request && status === 'APPROVED') {
+      await tx.query("UPDATE users SET role = 'OFFICER', updated_at = NOW() WHERE id = $1", [request.user_id]);
+    }
+    return request;
+  });
+}
