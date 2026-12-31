@@ -5,9 +5,14 @@ import { User as UserIcon, Database, CheckSquare, Settings as SettingsIcon } fro
 import { structureTypes } from '@/lib/validations';
 import { formatStructureType } from '@/lib/format';
 import { ChangePasswordForm } from '@/components/change-password-form';
+import { OfficerProfileForm } from '@/components/officer-profile-form';
+import { getOne } from '@/lib/db';
 
 export default async function SettingsPage() {
   const user = await requireAuth();
+  const profile = await getOne<{ first_name: string | null; middle_name: string | null; last_name: string | null; hrpn_number: string | null; phone: string | null; office_name: string | null }>(
+    'SELECT first_name, middle_name, last_name, hrpn_number, phone, office_name FROM users WHERE id = $1', [user.id]
+  );
 
   return (
     <div className="space-y-6">
@@ -81,6 +86,11 @@ export default async function SettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="modernize-card">
+        <CardHeader className="pb-3 border-b border-[#EAEFF4]"><CardTitle className="text-base font-bold text-[#2A3547]">Officer registration details</CardTitle><CardDescription className="text-xs text-[#5A6A85]">Update the details used for role approval and officer identification.</CardDescription></CardHeader>
+        <CardContent className="pt-4"><OfficerProfileForm values={{ firstName: profile?.first_name, middleName: profile?.middle_name, lastName: profile?.last_name, hrpnNumber: profile?.hrpn_number, phone: profile?.phone, officeName: profile?.office_name }} /></CardContent>
+      </Card>
 
       {/* Structure Types & Checklists Managed */}
       <Card className="modernize-card">

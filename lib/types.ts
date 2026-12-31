@@ -7,6 +7,12 @@ export interface User {
   google_subject?: string | null;
   full_name: string;
   role: 'ADMIN' | 'OFFICER' | 'VIEWER';
+  first_name?: string | null;
+  middle_name?: string | null;
+  last_name?: string | null;
+  hrpn_number?: string | null;
+  office_name?: string | null;
+  profile_completed_at?: string | null;
   designation: string | null;
   phone: string | null;
   is_active: boolean;

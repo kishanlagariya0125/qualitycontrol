@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAuth, requireRole } from '@/lib/auth';
+import { getOne } from '@/lib/db';
 import {
   createOfficerRoleRequest,
   getAdminContacts,
@@ -41,6 +42,8 @@ async function notifyAdmins(requesterName: string, requesterEmail: string, reque
 export async function requestOfficerRoleAction(): Promise<void> {
   const user = await requireAuth();
   if (user.role !== 'VIEWER') { redirect('/dashboard'); return; }
+  const profile = await getOne<{ profile_completed_at: string | null }>('SELECT profile_completed_at FROM users WHERE id = $1', [user.id]);
+  if (!profile?.profile_completed_at) { redirect('/complete-profile'); return; }
   const result = await createOfficerRoleRequest(user.id);
   if (result.cooldown || !result.request) { redirect('/dashboard'); return; }
   try {

@@ -86,8 +86,9 @@ export async function GET(request: Request) {
       role: 'ADMIN' | 'OFFICER' | 'VIEWER';
       designation: string | null;
       google_subject: string | null;
-    }>(
-      'SELECT id, email, full_name, role, designation, google_subject FROM users WHERE is_active = true AND (google_subject = $1 OR email = $2) LIMIT 1',
+      profile_completed_at: string | null;
+      }>(
+      'SELECT id, email, full_name, role, designation, google_subject, profile_completed_at FROM users WHERE is_active = true AND (google_subject = $1 OR email = $2) LIMIT 1',
       [googleUser.sub, email],
     );
 
@@ -100,6 +101,7 @@ export async function GET(request: Request) {
         role: 'ADMIN' | 'OFFICER' | 'VIEWER';
         designation: string | null;
         google_subject: string | null;
+        profile_completed_at: string | null;
       }>(
         `INSERT INTO users (email, password_hash, google_subject, full_name, role, is_active)
          VALUES ($1, $2, $3, $4, 'VIEWER', TRUE)
@@ -108,7 +110,7 @@ export async function GET(request: Request) {
            full_name = COALESCE(NULLIF(users.full_name, ''), EXCLUDED.full_name),
            is_active = TRUE,
            updated_at = NOW()
-         RETURNING id, email, full_name, role, designation, google_subject`,
+         RETURNING id, email, full_name, role, designation, google_subject, profile_completed_at`,
         [email, crypto.randomBytes(32).toString('hex'), googleUser.sub, googleUser.name || email.split('@')[0]],
       );
       if (!created) return loginError(request, 'Google account could not be created. Please try again.');
@@ -132,7 +134,10 @@ export async function GET(request: Request) {
     });
     await updateLastLogin(activeUser.id);
 
-    const response = NextResponse.redirect(new URL('/dashboard', request.url));
+    const destination = activeUser.role === 'VIEWER' && !activeUser.profile_completed_at
+      ? '/complete-profile'
+      : '/dashboard';
+    const response = NextResponse.redirect(new URL(destination, request.url));
     response.cookies.delete('google_oauth_state');
     return response;
   } catch (error: unknown) {

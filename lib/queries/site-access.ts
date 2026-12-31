@@ -161,9 +161,9 @@ export async function getAdminContacts() {
 
 export async function getPendingOfficerRoleRequests() {
   return getMany<{
-    id: string; user_id: string; email: string; full_name: string; requested_at: string;
+    id: string; user_id: string; email: string; full_name: string; first_name: string | null; middle_name: string | null; last_name: string | null; hrpn_number: string | null; phone: string | null; office_name: string | null; requested_at: string;
   }>(`
-    SELECT r.id, r.user_id, u.email, u.full_name, r.requested_at
+    SELECT r.id, r.user_id, u.email, u.full_name, u.first_name, u.middle_name, u.last_name, u.hrpn_number, u.phone, u.office_name, r.requested_at
     FROM officer_role_requests r JOIN users u ON u.id = r.user_id
     WHERE r.status = 'PENDING' AND u.is_active = TRUE
     ORDER BY r.requested_at ASC
