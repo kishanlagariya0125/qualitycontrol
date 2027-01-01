@@ -17,7 +17,7 @@ import {
 import { addObservationAction } from '@/app/actions/visits';
 import { createMeasurementAction } from '@/app/actions/measurements';
 import { createIssueAction } from '@/app/actions/issues';
-import { generatePDFReport } from '@/lib/pdf-generator';
+import { generateCalculationPDFReport, generatePDFReport } from '@/lib/pdf-generator';
 import { recordReportAction } from '@/app/actions/reports';
 import { issueSeverities } from '@/lib/validations';
 import { formatIssueSeverity } from '@/lib/format';
@@ -39,6 +39,8 @@ interface ActionModalsProps {
   issues: Issue[];
   labReportRequests: LabReportRequest[];
   labCatalogue: LabCatalogue;
+  officerSignatureData?: string | null;
+  verifierContacts: Array<{ id: string; email: string; full_name: string; designation: string | null; role: string }>;
 }
 
 export function ActionModals({
@@ -52,6 +54,8 @@ export function ActionModals({
   issues,
   labReportRequests,
   labCatalogue,
+  officerSignatureData,
+  verifierContacts,
 }: ActionModalsProps) {
   const [obsOpen, setObsOpen] = useState(false);
   const [measOpen, setMeasOpen] = useState(false);
@@ -59,6 +63,12 @@ export function ActionModals({
   const [photoOpen, setPhotoOpen] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [signatureData, setSignatureData] = useState<string | null>(officerSignatureData || null);
+  const [verifierRole, setVerifierRole] = useState('Deputy Executive Engineer');
+  const [verifierName, setVerifierName] = useState('');
+  const [verifierEmail, setVerifierEmail] = useState('');
+  const [siteEngineerName, setSiteEngineerName] = useState('');
+  const [selectedVerifierId, setSelectedVerifierId] = useState('');
   const router = useRouter();
 
   // PDF Generation Handler
@@ -89,10 +99,29 @@ export function ActionModals({
         labRequests: labReportRequests,
         issues,
         officerName: visit.officer_name || 'Er. D. M. Solanki (QC Officer)',
+          officerSignatureData: signatureData,
+          siteVerifierRole: verifierRole,
+          siteVerifierName: verifierName,
+          siteEngineerName,
+      });
+
+      const calculationPdf = generateCalculationPDFReport({
+        site: {
+          site_name: visit.site_name, site_code: visit.site_code, structure_type: visit.structure_type,
+          village: visit.village, taluka: visit.taluka, district: visit.district, state: visit.state,
+          pincode: visit.pincode, address: visit.address, status: visit.status,
+          first_inspection_date: visit.visit_date, last_inspection_date: visit.visit_date,
+        }, visit, checklists: checklist, observations, measurements, tests,
+        labRequests: labReportRequests, issues,
+        officerName: visit.officer_name || 'Er. D. M. Solanki (QC Officer)',
+        officerSignatureData: signatureData, siteVerifierRole: verifierRole,
+        siteVerifierName: verifierName, siteEngineerName,
       });
 
       const fileName = `${visit.site_code}_Visit_${visit.visit_number}_Inspection_Report.pdf`;
+      const calculationFileName = `${visit.site_code}_Visit_${visit.visit_number}_Calculation_Audit_Report.pdf`;
       pdf.save(fileName);
+      calculationPdf.save(calculationFileName);
 
       await recordReportAction({
         siteId,
@@ -101,9 +130,17 @@ export function ActionModals({
         description: `Official Quality Control Inspection PDF Report generated on ${new Date().toLocaleDateString()}`,
         fileUrl: `/reports/${fileName}`,
         fileData: pdf.output('datauristring'),
+        calculationFileUrl: `/reports/${calculationFileName}`,
+        calculationFileData: calculationPdf.output('datauristring'),
+        signatureData: signatureData || undefined,
+        testingOfficerName: visit.officer_name || 'QC Officer',
+        siteVerifierRole: verifierRole,
+        siteVerifierName: verifierName,
+        siteVerifierEmail: verifierEmail || undefined,
+        siteEngineerName,
       });
 
-      toast.success('Inspection Report PDF generated and downloaded successfully!');
+      toast.success(verifierEmail ? 'Both PDFs generated. The verifier approval email has been sent.' : 'Both PDFs generated and downloaded successfully.');
     } catch (err) {
       console.error(err);
       toast.error('Failed to generate PDF report.');
@@ -115,14 +152,31 @@ export function ActionModals({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {/* Generate PDF Button */}
-      <Button
-        onClick={handleDownloadPDF}
-        disabled={generatingPdf}
-        className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs shadow-xs"
-      >
-        <FileDown className="h-4 w-4 mr-1.5" />
-        {generatingPdf ? 'Generating PDF...' : 'Generate Inspection Report'}
-      </Button>
+      <Dialog>
+        <DialogTrigger render={<Button disabled={generatingPdf} className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs shadow-xs" />}>
+          <FileDown className="h-4 w-4 mr-1.5" /> Generate Inspection Report
+        </DialogTrigger>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-bold">Report signatures and approval</DialogTitle>
+            <DialogDescription className="text-xs">Generate the main QC report and the separate calculation/audit PDF.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-xs">
+            <div className="rounded border border-blue-100 bg-blue-50 p-2 text-blue-900">The saved officer signature is reused automatically. A new upload replaces it for future reports.</div>
+            <div><Label>Officer signature (PNG/JPG)</Label><Input type="file" accept="image/png,image/jpeg" className="mt-1" onChange={(event) => {
+              const file = event.target.files?.[0]; if (!file) return;
+              if (file.size > 1024 * 1024) { toast.error('Signature must be smaller than 1 MB.'); return; }
+              const reader = new FileReader(); reader.onload = () => setSignatureData(typeof reader.result === 'string' ? reader.result : null); reader.readAsDataURL(file);
+            }} /></div>
+            <div><Label>Site engineer / representative name</Label><Input value={siteEngineerName} onChange={(event) => setSiteEngineerName(event.target.value)} placeholder="Name printed in the report" /></div>
+            <div><Label>Verifier role</Label><select className="mt-1 h-10 w-full rounded-md border border-slate-200 bg-white px-3" value={verifierRole} onChange={(event) => setVerifierRole(event.target.value)}><option>Deputy Executive Engineer</option><option>Sectional Officer</option><option>Deputy Engineer</option><option>Site Engineer</option></select></div>
+            <div><Label>Choose verifier from active officers</Label><select className="mt-1 h-10 w-full rounded-md border border-slate-200 bg-white px-3" value={selectedVerifierId} onChange={(event) => { const contact = verifierContacts.find((item) => item.id === event.target.value); setSelectedVerifierId(event.target.value); setVerifierName(contact?.full_name || ''); setVerifierEmail(contact?.email || ''); if (contact?.designation) setVerifierRole(contact.designation); }}><option value="">Select an officer (or enter manually below)</option>{verifierContacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.full_name} — {contact.designation || contact.role} — {contact.email}</option>)}</select></div>
+            <div><Label>Verifier name</Label><Input value={verifierName} onChange={(event) => setVerifierName(event.target.value)} placeholder="Approving officer name" /></div>
+            <div><Label>Verifier email</Label><Input type="email" value={verifierEmail} onChange={(event) => setVerifierEmail(event.target.value)} placeholder="Approval email address" /></div>
+            <Button type="button" onClick={handleDownloadPDF} disabled={generatingPdf} className="w-full bg-emerald-700 text-white">{generatingPdf ? 'Generating both PDFs…' : 'Generate, download and request approval'}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Add Observation Modal */}
       <Dialog open={obsOpen} onOpenChange={setObsOpen}>

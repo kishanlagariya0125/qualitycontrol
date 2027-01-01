@@ -36,6 +36,13 @@ yarn-error.log*
 # private uploaded artifacts
 /storage/
 
+# Local source documents and OCR working files
+/Handbook of field laboratory testing final 2025.pdf
+/material_testing.pdf
+/handbook_ocr.txt
+/material_extract.txt
+/scripts/ocr-handbook.py
+
 # vercel
 .vercel
 

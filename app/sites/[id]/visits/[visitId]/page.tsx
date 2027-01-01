@@ -7,6 +7,7 @@ import { getQualityTestsBySiteId } from '@/lib/queries/tests';
 import { getPhotos } from '@/lib/queries/photos';
 import { getIssuesBySiteId } from '@/lib/queries/issues';
 import { getLabCatalogue, getLabReportRequests, getLabRequests } from '@/lib/queries/laboratory';
+import { getOfficerSignature, getReportVerifierContacts } from '@/lib/queries/reports';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { VisitStatusBadge, ChecklistResultBadge, TestResultBadge, IssueSeverityBadge, IssueStatusBadge } from '@/components/status-badge';
@@ -29,7 +30,7 @@ interface VisitDetailPageProps {
 }
 
 export default async function VisitDetailPage({ params }: VisitDetailPageProps) {
-  await requireAuth();
+  const session = await requireAuth();
   const { id: siteId, visitId } = await params;
   if (!isUuid(siteId) || !isUuid(visitId)) notFound();
 
@@ -54,6 +55,10 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
     getLabCatalogue(),
     getLabRequests(siteId, 100, visitId),
     getLabReportRequests(visitId),
+  ]);
+  const [officerSignatureData, verifierContacts] = await Promise.all([
+    getOfficerSignature(session.id),
+    getReportVerifierContacts(),
   ]);
 
   return (
@@ -94,6 +99,8 @@ export default async function VisitDetailPage({ params }: VisitDetailPageProps) 
           issues={visitIssues}
           labReportRequests={labReportRequests}
           labCatalogue={labCatalogue}
+          officerSignatureData={officerSignatureData}
+          verifierContacts={verifierContacts}
         />
       </div>
 

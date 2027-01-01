@@ -55,6 +55,10 @@ export function ResultEntryForm({ requestId, parameters, criteria, formulaKey }:
   return <form action={action} className="space-y-4">
     <input type="hidden" name="requestId" value={requestId} />
     <input type="hidden" name="readingsJson" value={JSON.stringify(rows)} />
+    <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+      If this request already has a saved result, enter the correction reason before saving again. The reason is retained in the audit trail and calculation report.
+      <Input name="correctionReason" className="mt-2 bg-white" placeholder="Correction reason (required for an existing result)" />
+    </div>
     <div className="rounded-md border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900"><strong>Measurement entry:</strong> raw readings are retained. Compatible units are normalized server-side before calculation{formulaKey ? ` using ${formulaKey}.` : '.'}</div>
     {state?.error && <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{state.error}</div>}
     {successState && <div className={`rounded-md border p-3 text-sm ${successState.status === 'PASS' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : successState.status === 'FAIL' ? 'border-red-200 bg-red-50 text-red-700' : 'border-amber-200 bg-amber-50 text-amber-800'}`}><strong>{statusLabel}</strong><p className="mt-1">{statusExplanation}</p></div>}

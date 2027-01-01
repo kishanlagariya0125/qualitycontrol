@@ -41,6 +41,13 @@ export async function createReportRecord(data: {
   title: string;
   description?: string;
   fileUrl?: string;
+  calculationFileUrl?: string;
+  signatureStatus?: string;
+  testingOfficerName?: string;
+  siteVerifierRole?: string;
+  siteVerifierName?: string;
+  siteVerifierEmail?: string;
+  siteEngineerName?: string;
   generatedBy: string;
 }) {
   if (data.visitId) {
@@ -49,8 +56,10 @@ export async function createReportRecord(data: {
   }
   const sql = `
     INSERT INTO reports (
-      site_id, visit_id, report_type, title, description, file_url, generated_by
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7)
+      site_id, visit_id, report_type, title, description, file_url, calculation_file_url,
+      signature_status, testing_officer_name, site_verifier_role, site_verifier_name,
+      site_verifier_email, site_engineer_name, generated_by
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
     RETURNING *
   `;
   return getOne<Report>(sql, [
@@ -60,8 +69,28 @@ export async function createReportRecord(data: {
     data.title,
     data.description || null,
     data.fileUrl || null,
+    data.calculationFileUrl || null,
+    data.signatureStatus || 'PENDING_APPROVAL',
+    data.testingOfficerName || null,
+    data.siteVerifierRole || null,
+    data.siteVerifierName || null,
+    data.siteVerifierEmail || null,
+    data.siteEngineerName || null,
     data.generatedBy,
   ]);
+}
+
+export async function getOfficerSignature(userId: string): Promise<string | null> {
+  const row = await getOne<{ signature_data: string }>('SELECT signature_data FROM officer_signatures WHERE user_id = $1', [userId]);
+  return row?.signature_data || null;
+}
+
+export async function getReportVerifierContacts() {
+  return getMany<{ id: string; email: string; full_name: string; designation: string | null; role: string }>(
+    `SELECT id, email, full_name, designation, role::text AS role
+     FROM users WHERE is_active = TRUE AND role IN ('ADMIN', 'OFFICER')
+     ORDER BY full_name`,
+  );
 }
 
 export async function getDocumentsBySiteId(siteId: string) {

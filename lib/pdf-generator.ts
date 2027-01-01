@@ -28,6 +28,10 @@ export interface PDFReportData {
   labRequests?: LabReportRequest[];
   issues: Issue[];
   officerName: string;
+  officerSignatureData?: string | null;
+  siteVerifierRole?: string | null;
+  siteVerifierName?: string | null;
+  siteEngineerName?: string | null;
 }
 
 type PDFDocument = jsPDF & { lastAutoTable: { finalY: number } };
@@ -76,7 +80,7 @@ function formatEvaluation(result: Record<string, unknown> | undefined, overallSt
 }
 
 export function generatePDFReport(data: PDFReportData): jsPDF {
-  const { site, visit, checklists, observations, measurements, tests, labRequests = [], issues, officerName } = data;
+  const { site, visit, checklists, observations, measurements, tests, labRequests = [], issues, officerName, officerSignatureData, siteVerifierRole, siteVerifierName, siteEngineerName } = data;
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -277,18 +281,19 @@ export function generatePDFReport(data: PDFReportData): jsPDF {
       request.sample_code || '—',
       request.material_description || '—',
       request.test_name || '—',
+      request.method_code || 'Book method',
       request.status.replaceAll('_', ' '),
       request.evidence_status || 'CUSTOM / UNCLASSIFIED',
     ]);
 
     autoTable(doc, {
       startY: currentY,
-      head: [['Request', 'Sample', 'Material', 'Test', 'Result status', 'Criterion evidence']],
+      head: [['Request', 'Sample', 'Material', 'Test', 'Method', 'Result status', 'Criterion evidence']],
       body: labBody,
       theme: 'grid',
       headStyles: { fillColor: [240, 244, 250], textColor: [15, 60, 120] },
       styles: { fontSize: 7, cellPadding: 2 },
-      columnStyles: { 0: { fontStyle: 'bold' }, 4: { fontStyle: 'bold' }, 5: { fontStyle: 'bold' } },
+      columnStyles: { 0: { fontStyle: 'bold' }, 5: { fontStyle: 'bold' }, 6: { fontStyle: 'bold' } },
     });
 
     currentY = typedDoc.lastAutoTable.finalY + 8;
@@ -301,6 +306,14 @@ export function generatePDFReport(data: PDFReportData): jsPDF {
       doc.setTextColor(15, 60, 120);
       doc.text(`${request.request_code} - ${request.test_name || 'Laboratory test'}`, 15, currentY);
       currentY += 4;
+      const selectedMethod = request.book_methods?.find((method) => method.code === request.method_code);
+      if (request.book_group_name || selectedMethod) {
+        doc.setFontSize(7.5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(70, 70, 70);
+        doc.text(`Book workflow: ${request.book_group_name || 'Material testing'} · Method: ${selectedMethod?.name || request.method_code || 'Not selected'}`, 15, currentY);
+        currentY += 3.5;
+      }
 
       const criteria = request.criteria || [];
       const evaluationResults = request.evaluation?.results || [];
@@ -403,18 +416,27 @@ export function generatePDFReport(data: PDFReportData): jsPDF {
   doc.line(15, currentY, 80, currentY);
   doc.line(130, currentY, 195, currentY);
 
+  if (officerSignatureData) {
+    try {
+      doc.addImage(officerSignatureData, 'PNG', 132, currentY - 18, 52, 16);
+    } catch {
+      // A malformed optional signature must not prevent report generation.
+    }
+  }
+
   doc.setFontSize(9);
   doc.setTextColor(50, 50, 50);
   doc.setFont('helvetica', 'bold');
-  doc.text('Contractor Representative / Site Engineer', 15, currentY + 5);
-  doc.text('Inspecting Officer Signature', 130, currentY + 5);
+  doc.text('Site Engineer / Representative', 15, currentY + 5);
+  doc.text('Testing Officer Signature', 130, currentY + 5);
 
   doc.setFont('helvetica', 'normal');
-  doc.text(`Name: _______________________`, 15, currentY + 11);
+  doc.text(`Name: ${siteEngineerName || '_______________________'}`, 15, currentY + 11);
   doc.text(`Name: ${officerName}`, 130, currentY + 11);
-  doc.text(`Designation: ________________`, 15, currentY + 16);
-  doc.text(`Designation: Deputy Executive Engineer (QC)`, 130, currentY + 16);
-  doc.text(`Date: ${formatDate(visit.visit_date)}`, 130, currentY + 21);
+  doc.text(`Designation: Site Engineer`, 15, currentY + 16);
+  doc.text(`Verified by: ${siteVerifierName || 'Pending approval'}`, 130, currentY + 16);
+  doc.text(`Role: ${siteVerifierRole || 'Pending approval'}`, 130, currentY + 21);
+  doc.text(`Date: ${formatDate(visit.visit_date)}`, 15, currentY + 21);
 
   // Footer on all pages
   const pageCount = (doc.internal as unknown as { getNumberOfPages: () => number }).getNumberOfPages();
@@ -430,5 +452,60 @@ export function generatePDFReport(data: PDFReportData): jsPDF {
     );
   }
 
+  return doc;
+}
+
+/** A separate transparent calculation/audit document for officers and reviewers. */
+export function generateCalculationPDFReport(data: PDFReportData): jsPDF {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }) as PDFDocument;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  let y = 18;
+  const ensureSpace = (height = 18) => { if (y + height > 275) { doc.addPage(); y = 18; } };
+  const line = (label: string, value: unknown) => {
+    ensureSpace(8);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`${label}:`, 15, y);
+    doc.setFont('helvetica', 'normal');
+    const wrapped = doc.splitTextToSize(displayValue(value), pageWidth - 55);
+    doc.text(wrapped, 48, y);
+    y += Math.max(5, wrapped.length * 3.5);
+  };
+  doc.setFillColor(15, 60, 120); doc.rect(0, 0, pageWidth, 13, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFontSize(11); doc.setFont('helvetica', 'bold');
+  doc.text('QUALITY CONTROL — CALCULATION & AUDIT REPORT', pageWidth / 2, 8, { align: 'center' });
+  doc.setTextColor(15, 60, 120); doc.setFontSize(12); doc.text(data.site.site_name, 15, y); y += 7;
+  line('Site code', data.site.site_code); line('Visit', `#${data.visit.visit_number} — ${formatDate(data.visit.visit_date)}`); line('Testing officer', data.officerName);
+  y += 2;
+  data.labRequests?.forEach((request) => {
+    ensureSpace(25);
+    doc.setFillColor(226, 237, 252); doc.rect(12, y - 4, pageWidth - 24, 8, 'F');
+    doc.setTextColor(15, 60, 120); doc.setFontSize(9); doc.setFont('helvetica', 'bold');
+    doc.text(`${request.request_code} — ${request.test_name || 'Laboratory test'}`, 15, y); y += 7;
+    doc.setTextColor(40, 40, 40); doc.setFontSize(8); doc.setFont('helvetica', 'normal');
+    line('Material / method', `${request.material_description || '—'} / ${request.method_code || 'Not selected'}`);
+    line('Raw observations', request.readings.map((r) => `${r.parameter_code}=${formatReading(r)}`).join('; ') || 'No observations entered');
+    if (request.calculation) {
+      line('Formula used', `${request.calculation.formulaKey} v${request.calculation.formulaVersion}`);
+      line('Step-by-step calculation', request.calculation.breakdown || 'Calculation breakdown not available');
+      line('Substituted values', request.calculation.inputs);
+      line('Final result', request.calculation.outputs);
+    } else {
+      line('Calculation', 'Not completed from the supplied observations');
+    }
+    line('Acceptance limit', (request.criteria || []).map((c) => formatCriterion(c)).join(' | ') || 'No applicable criterion captured');
+    line('Evaluation', request.evaluation?.status || 'NOT EVALUATED');
+    line('Confidence level', request.evaluation?.confidenceLevel || 'LOW');
+    line('Confidence reason', request.evaluation?.confidenceReason || 'Required verification data is missing.');
+    if (request.evaluation?.correctionReason) line('Correction reason', request.evaluation.correctionReason);
+    y += 4;
+  });
+  ensureSpace(30); y += 5;
+  doc.setDrawColor(120, 120, 120); doc.line(15, y, 80, y); doc.line(130, y, 195, y);
+  doc.setFontSize(8); doc.setTextColor(50, 50, 50); doc.setFont('helvetica', 'bold');
+  doc.text('Testing officer', 15, y + 5); doc.text('Verifier / approver', 130, y + 5);
+  doc.setFont('helvetica', 'normal'); doc.text(data.officerName, 15, y + 10); doc.text(`${data.siteVerifierName || 'Pending'} (${data.siteVerifierRole || 'Pending'})`, 130, y + 10);
+  const pages = (doc.internal as unknown as { getNumberOfPages: () => number }).getNumberOfPages();
+  for (let index = 1; index <= pages; index += 1) { doc.setPage(index); doc.setFontSize(7); doc.setTextColor(120, 120, 120); doc.text(`Calculation audit | Page ${index} of ${pages}`, pageWidth / 2, 290, { align: 'center' }); }
   return doc;
 }

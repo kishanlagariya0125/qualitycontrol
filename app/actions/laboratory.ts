@@ -28,7 +28,9 @@ export async function createLabTestRequestAction(formData: FormData) {
   const siteId = text(formData, 'siteId');
   const materialDescription = text(formData, 'materialDescription');
   const testDefinitionId = text(formData, 'testDefinitionId');
-  if (!siteId || !materialDescription || !testDefinitionId) return { error: 'Site, material description and test are required.' };
+  const testDefinitionIds = jsonValue<string[]>(formData, 'testDefinitionIdsJson', testDefinitionId ? [testDefinitionId] : []);
+  const methodCodes = jsonValue<Record<string, string>>(formData, 'methodCodesJson', {});
+  if (!siteId || !materialDescription || !testDefinitionIds.length) return { error: 'Site, material description and at least one test are required.' };
   try {
     const result = await createLabSampleAndRequest({
       siteId,
@@ -47,7 +49,10 @@ export async function createLabTestRequestAction(formData: FormData) {
       quantityUnit: text(formData, 'quantityUnit'),
       conditionOnReceipt: text(formData, 'conditionOnReceipt'),
       preparationNotes: text(formData, 'preparationNotes'),
-      testDefinitionId,
+      testDefinitionId: testDefinitionIds[0],
+      testDefinitionIds,
+      methodCodes,
+      methodCode: text(formData, 'methodCode'),
       dueDate: text(formData, 'dueDate'),
       remarks: text(formData, 'remarks'),
       actorId: user.id,
@@ -55,7 +60,7 @@ export async function createLabTestRequestAction(formData: FormData) {
     revalidatePath('/laboratory');
     revalidatePath(`/sites/${siteId}/tests`);
     if (text(formData, 'visitId')) revalidatePath(`/sites/${siteId}/visits/${text(formData, 'visitId')}`);
-    return { success: true, requestCode: result.request.request_code, sampleCode: result.sample.sample_code };
+    return { success: true, requestCode: result.request.request_code, requestCount: result.requests.length, sampleCode: result.sample.sample_code };
   } catch (error) {
     return { error: error instanceof Error ? error.message : 'Could not create test request.' };
   }
@@ -89,7 +94,12 @@ export async function saveLabResultAction(formData: FormData) {
   const requestId = text(formData, 'requestId');
   if (!requestId) return { error: 'Test request is required.' };
   try {
-    const result = await saveLabResult({ requestId, readings: jsonValue(formData, 'readingsJson', []), actorId: user.id });
+    const result = await saveLabResult({
+      requestId,
+      readings: jsonValue(formData, 'readingsJson', []),
+      correctionReason: text(formData, 'correctionReason') || undefined,
+      actorId: user.id,
+    });
     revalidatePath('/laboratory');
     revalidatePath(`/laboratory/requests/${requestId}`);
     return { success: true, ...result };

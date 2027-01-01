@@ -14,9 +14,12 @@ export async function getLabDefinitionConfiguration(definitionId: string) {
   const definition = await getOne<TestDefinition & { version_id: string; version_no: number }>(`SELECT d.*, v.id AS version_id, v.version_no,
       rc.input_spec AS catalogue_input_spec, rc.criterion_text AS catalogue_criterion_text,
       rc.rule_type AS catalogue_rule_type, rc.parameter_count AS catalogue_parameter_count,
-      rc.original_status AS catalogue_original_status
+      rc.original_status AS catalogue_original_status,
+      bw.group_name AS book_group_name, bw.methods AS book_methods, bw.parameters AS book_parameters,
+      bw.report_template AS book_report_template
     FROM test_definitions d JOIN test_definition_versions v ON v.test_definition_id = d.id
     LEFT JOIN research_catalogue_tests rc ON rc.test_definition_id = d.id
+    LEFT JOIN book_test_workflows bw ON bw.code = d.book_workflow_code
     WHERE d.id = $1 AND v.version_no = (SELECT MAX(v2.version_no) FROM test_definition_versions v2 WHERE v2.test_definition_id = d.id)`, [definitionId]);
   if (!definition) return null;
   const [parameters, criteria] = await Promise.all([
@@ -42,10 +45,13 @@ export async function getLabCatalogue(): Promise<LabCatalogue> {
     getMany<TestDefinition>(`SELECT d.*, v.id AS version_id, v.version_no,
         rc.input_spec AS catalogue_input_spec, rc.criterion_text AS catalogue_criterion_text,
         rc.rule_type AS catalogue_rule_type, rc.parameter_count AS catalogue_parameter_count,
-        rc.original_status AS catalogue_original_status
+        rc.original_status AS catalogue_original_status,
+        bw.group_name AS book_group_name, bw.methods AS book_methods, bw.parameters AS book_parameters,
+        bw.report_template AS book_report_template
       FROM test_definitions d
       JOIN test_definition_versions v ON v.test_definition_id = d.id
       LEFT JOIN research_catalogue_tests rc ON rc.test_definition_id = d.id
+      LEFT JOIN book_test_workflows bw ON bw.code = d.book_workflow_code
       WHERE d.is_active = TRUE AND v.status <> 'RETIRED'
       AND v.version_no = (SELECT MAX(v2.version_no) FROM test_definition_versions v2 WHERE v2.test_definition_id = d.id)
       ORDER BY d.material_family, d.name`),
@@ -56,11 +62,13 @@ export async function getLabCatalogue(): Promise<LabCatalogue> {
 export async function getLabRequests(siteId?: string, limit = 100, visitId?: string): Promise<LabTestRequest[]> {
   return getMany<LabTestRequest>(`SELECT r.*, s.sample_code, s.material_description,
       d.name AS test_name, d.code AS test_code, d.verification_status, d.evidence_status,
+      bw.group_name AS book_group_name, bw.methods AS book_methods, bw.report_template AS book_report_template,
       si.site_name, si.site_code, v.visit_number
     FROM test_requests r
     JOIN material_samples s ON s.id = r.sample_id
     JOIN test_definition_versions dv ON dv.id = r.definition_version_id
     JOIN test_definitions d ON d.id = dv.test_definition_id
+    LEFT JOIN book_test_workflows bw ON bw.code = d.book_workflow_code
     JOIN sites si ON si.id = r.site_id
     LEFT JOIN site_visits v ON v.id = r.visit_id
     WHERE ($1::uuid IS NULL OR r.site_id = $1::uuid)
@@ -71,6 +79,7 @@ export async function getLabRequests(siteId?: string, limit = 100, visitId?: str
 export async function getLabReportRequests(visitId: string): Promise<LabReportRequest[]> {
   return getMany<LabReportRequest>(`SELECT r.*, s.sample_code, s.material_description,
       d.name AS test_name, d.code AS test_code, d.verification_status, d.evidence_status,
+      bw.group_name AS book_group_name, bw.methods AS book_methods, bw.report_template AS book_report_template,
       si.site_name, si.site_code, v.visit_number,
       COALESCE((SELECT jsonb_agg(to_jsonb(o) ORDER BY o.parameter_code, o.revision_no, o.created_at)
         FROM test_observations o WHERE o.test_request_id = r.id), '[]'::jsonb) AS readings,
@@ -78,12 +87,14 @@ export async function getLabReportRequests(visitId: string): Promise<LabReportRe
       (SELECT jsonb_build_object('formulaKey', c.formula_key, 'formulaVersion', c.formula_version,
         'inputs', c.inputs, 'outputs', c.outputs, 'breakdown', c.calculation_breakdown)
         FROM test_calculations c WHERE c.test_request_id = r.id ORDER BY c.calculated_at DESC LIMIT 1) AS calculation,
-      (SELECT jsonb_build_object('status', e.status, 'results', e.results, 'remarks', e.remarks, 'evaluatedAt', e.evaluated_at)
+      (SELECT jsonb_build_object('status', e.status, 'results', e.results, 'remarks', e.remarks, 'evaluatedAt', e.evaluated_at,
+        'confidenceLevel', e.confidence_level, 'confidenceReason', e.confidence_reason, 'correctionReason', e.correction_reason)
         FROM test_evaluations e WHERE e.test_request_id = r.id ORDER BY e.evaluated_at DESC LIMIT 1) AS evaluation
     FROM test_requests r
     JOIN material_samples s ON s.id = r.sample_id
     JOIN test_definition_versions dv ON dv.id = r.definition_version_id
     JOIN test_definitions d ON d.id = dv.test_definition_id
+    LEFT JOIN book_test_workflows bw ON bw.code = d.book_workflow_code
     JOIN sites si ON si.id = r.site_id
     LEFT JOIN site_visits v ON v.id = r.visit_id
     WHERE r.visit_id = $1
@@ -103,11 +114,13 @@ export async function getLabSamples(siteId?: string, limit = 100): Promise<LabSa
 export async function getLabRequestById(requestId: string): Promise<LabTestRequest | null> {
   return getOne<LabTestRequest>(`SELECT r.*, s.sample_code, s.material_description, s.grade_or_class,
       d.name AS test_name, d.code AS test_code, d.verification_status, d.evidence_status, d.description AS test_description,
+      bw.group_name AS book_group_name, bw.methods AS book_methods, bw.report_template AS book_report_template,
       d.formula_key, d.formula_version, si.site_name, si.site_code, v.visit_number
     FROM test_requests r
     JOIN material_samples s ON s.id = r.sample_id
     JOIN test_definition_versions dv ON dv.id = r.definition_version_id
     JOIN test_definitions d ON d.id = dv.test_definition_id
+    LEFT JOIN book_test_workflows bw ON bw.code = d.book_workflow_code
     JOIN sites si ON si.id = r.site_id
     LEFT JOIN site_visits v ON v.id = r.visit_id
     WHERE r.id = $1`, [requestId]);
@@ -173,6 +186,9 @@ export async function createLabSampleAndRequest(data: {
   conditionOnReceipt?: string;
   preparationNotes?: string;
   testDefinitionId: string;
+  methodCode?: string;
+  testDefinitionIds?: string[];
+  methodCodes?: Record<string, string>;
   dueDate?: string;
   remarks?: string;
   actorId: string;
@@ -188,12 +204,13 @@ export async function createLabSampleAndRequest(data: {
       const materialType = await tx.getOne<{ id: string; category_id: string }>('SELECT id, category_id FROM material_types WHERE id = $1 AND is_active = TRUE', [data.materialTypeId]);
       if (!materialType || (data.categoryId && materialType.category_id !== data.categoryId)) throw new Error('The selected material type does not belong to the selected category.');
     }
-    const definition = await tx.getOne<{ version_id: string; material_family: string | null }>(`SELECT v.id AS version_id, d.material_family
+    const definitionIds = Array.from(new Set((data.testDefinitionIds?.length ? data.testDefinitionIds : [data.testDefinitionId]).filter(Boolean)));
+    const definitions = await tx.getMany<{ id: string; version_id: string; material_family: string | null }>(`SELECT d.id, v.id AS version_id, d.material_family
       FROM test_definitions d JOIN test_definition_versions v ON v.test_definition_id = d.id
-      WHERE d.id = $1 AND d.is_active = TRUE AND v.status <> 'RETIRED'
-      ORDER BY v.version_no DESC LIMIT 1`, [data.testDefinitionId]);
-    if (!definition) throw new Error('The selected test definition is not available.');
-    if (category && definition.material_family && category.code !== definition.material_family) throw new Error('The selected test is not configured for this material category.');
+      WHERE d.id = ANY($1::uuid[]) AND d.is_active = TRUE AND v.status <> 'RETIRED'
+      AND v.version_no = (SELECT MAX(v2.version_no) FROM test_definition_versions v2 WHERE v2.test_definition_id = d.id)`, [definitionIds]);
+    if (definitions.length !== definitionIds.length) throw new Error('One or more selected test definitions are not available.');
+    if (category && definitions.some((definition) => definition.material_family && category.code !== definition.material_family)) throw new Error('One of the selected tests is not configured for this material category.');
 
     const sample = await tx.getOne<LabSample>(`INSERT INTO material_samples (
       site_id, visit_id, category_id, material_type_id, material_description, grade_or_class,
@@ -209,14 +226,17 @@ export async function createLabSampleAndRequest(data: {
     ]);
     if (!sample) throw new Error('Could not create material sample.');
 
+    const requests: LabTestRequest[] = [];
+    for (const definition of definitions) {
     const requestCode = `QC-REQ-${new Date().getUTCFullYear()}-${await tx.getOne<{ n: string }>("SELECT nextval('lab_request_number_seq')::text AS n").then((row) => String(row?.n || '0').padStart(6, '0'))}`;
     const request = await tx.getOne<LabTestRequest>(`INSERT INTO test_requests (
-      request_code, site_id, visit_id, sample_id, definition_version_id, status, requested_by, laboratory, due_date, remarks
-    ) VALUES ($1,$2,$3,$4,$5,'PENDING_TEST',$6,$7,$8,$9) RETURNING *`, [
+      request_code, site_id, visit_id, sample_id, definition_version_id, status, requested_by, laboratory, due_date, remarks, method_code
+    ) VALUES ($1,$2,$3,$4,$5,'PENDING_TEST',$6,$7,$8,$9,$10) RETURNING *`, [
       requestCode, data.siteId, data.visitId || null, sample.id, definition.version_id, data.actorId,
-      data.laboratory || null, data.dueDate || null, data.remarks || null,
+      data.laboratory || null, data.dueDate || null, data.remarks || null, data.methodCodes?.[definition.id] || data.methodCode || null,
     ]);
     if (!request) throw new Error('Could not create test request.');
+    requests.push(request);
     const criteria = await tx.getMany<LabCriterion>(`SELECT ar.code AS "parameterCode", ar.name, ar.operator,
         NULLIF(ar.rule_config->>'unit', '') AS unit,
         NULLIF(ar.rule_config->>'minimum', '')::numeric AS minimum,
@@ -233,7 +253,8 @@ export async function createLabSampleAndRequest(data: {
     if (snapshot) await tx.query('UPDATE test_requests SET criteria_snapshot_id = $2 WHERE id = $1', [request.id, snapshot.id]);
     await tx.query(`INSERT INTO test_audit_log (entity_type, entity_id, action, after_state, actor_id)
       VALUES ('TEST_REQUEST', $1, 'CREATED', $2::jsonb, $3)`, [request.id, JSON.stringify({ sampleId: sample.id, status: request.status }), data.actorId]);
-    return { sample, request };
+    }
+    return { sample, request: requests[0], requests };
   });
 }
 
@@ -413,6 +434,7 @@ export async function configureLabDefinition(data: {
 export async function saveLabResult(data: {
   requestId: string;
   readings: Array<{ parameterCode: string; rawValue?: string; rawUnit?: string; valueText?: string; valueBoolean?: boolean }>;
+  correctionReason?: string;
   actorId: string;
 }) {
   return transaction(async (tx) => {
@@ -420,6 +442,10 @@ export async function saveLabResult(data: {
       FROM test_requests r JOIN test_definition_versions v ON v.id = r.definition_version_id JOIN test_definitions d ON d.id = v.test_definition_id
       WHERE r.id = $1 FOR UPDATE`, [data.requestId]);
     if (!request) throw new Error('Test request not found.');
+    const existingObservation = await tx.getOne<{ count: number }>('SELECT COUNT(*)::int AS count FROM test_observations WHERE test_request_id = $1', [data.requestId]);
+    if ((existingObservation?.count || 0) > 0 && !data.correctionReason?.trim()) {
+      throw new Error('A correction reason is required when changing or recalculating an existing result.');
+    }
     const parameters = await tx.getMany<LabParameter>('SELECT * FROM test_definition_parameters WHERE definition_version_id = $1 ORDER BY sort_order', [request.definition_version_id]);
     const parameterMap = new Map(parameters.map((parameter) => [parameter.code, parameter]));
     const snapshot = await tx.getOne<{ criteria: LabCriterion[] }>('SELECT criteria FROM test_criteria_snapshots WHERE test_request_id = $1', [data.requestId]);
@@ -467,7 +493,11 @@ export async function saveLabResult(data: {
     if (request.formula_key && request.formula_version === '1') {
       try {
         const numericInputs: Record<string, number | number[]> = {};
-        for (const [key, value] of Object.entries(values)) if (typeof value === 'number') numericInputs[key] = value;
+        for (const [key, value] of Object.entries(values)) if (typeof value === 'number') {
+          numericInputs[key] = value;
+          const camelKey = key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+          numericInputs[camelKey] = value;
+        }
         if (request.formula_key === 'GRADING_PERCENTAGES') {
           numericInputs.retainedMasses = numericReadings.retained_mass || [];
           if (numericReadings.total_mass?.length) numericInputs.totalMass = numericReadings.total_mass[numericReadings.total_mass.length - 1];
@@ -526,14 +556,28 @@ export async function saveLabResult(data: {
       }
       status = results.some((result) => result.status === 'FAIL') ? 'FAIL' : results.every((result) => result.status === 'PASS') ? 'PASS' : 'REVIEW_REQUIRED';
     }
-    await tx.query(`INSERT INTO test_evaluations (test_request_id, criteria_snapshot_id, status, rule_version, results, remarks, evaluated_by)
-      VALUES ($1,$2,$3,'1',$4::jsonb,$5,$6)`, [data.requestId, snapshot ? (await tx.getOne<{ id: string }>('SELECT id FROM test_criteria_snapshots WHERE test_request_id = $1', [data.requestId]))?.id || null : null, status, JSON.stringify(results), calculation && 'formulaKey' in calculation ? calculation.breakdown : null, data.actorId]);
+    const confidenceReasons: string[] = [];
+    if (missingRequired || !Object.keys(values).length) confidenceReasons.push('Required observations are missing.');
+    if (!criteria.length || missingCriterion || hasUnverifiedCriterion || criteria.some((criterion) => !hasApplicableRule(criterion))) confidenceReasons.push('The acceptance criterion is missing, ambiguous, or not verified against the handbook.');
+    if (request.formula_key && !calculation) confidenceReasons.push('The selected handbook calculation could not be completed from the supplied inputs.');
+    if (status === 'FAIL') confidenceReasons.push('The calculated/observed value is outside the captured acceptance limit.');
+    if (data.correctionReason?.trim()) confidenceReasons.push(`Officer correction: ${data.correctionReason.trim()}`);
+    const confidenceLevel = confidenceReasons.length === 0 ? 'HIGH' : 'LOW';
+    await tx.query(`INSERT INTO test_evaluations (
+        test_request_id, criteria_snapshot_id, status, rule_version, results, remarks,
+        confidence_level, confidence_reason, correction_reason, evaluated_by
+      ) VALUES ($1,$2,$3,'1',$4::jsonb,$5,$6,$7,$8,$9)`, [
+      data.requestId,
+      snapshot ? (await tx.getOne<{ id: string }>('SELECT id FROM test_criteria_snapshots WHERE test_request_id = $1', [data.requestId]))?.id || null : null,
+      status, JSON.stringify(results), calculation && 'formulaKey' in calculation ? calculation.breakdown : null,
+      confidenceLevel, confidenceReasons.join(' '), data.correctionReason?.trim() || null, data.actorId,
+    ]);
     await tx.query(`UPDATE test_requests SET status = $2::varchar,
       completed_at = CASE WHEN $2::varchar IN ('PASS', 'FAIL', 'REVIEW_REQUIRED', 'NOT_EVALUATED') THEN NOW() ELSE completed_at END,
       updated_at = NOW() WHERE id = $1`, [data.requestId, status]);
     await tx.query(`INSERT INTO test_audit_log (entity_type, entity_id, action, after_state, actor_id)
       VALUES ('TEST_REQUEST', $1, 'RESULT_SAVED', $2::jsonb, $3)`, [data.requestId, JSON.stringify({ status, resultCount: results.length }), data.actorId]);
-    return { status, results, calculation };
+    return { status, results, calculation, confidenceLevel, confidenceReason: confidenceReasons.join(' ') || 'All required inputs and verified criteria are present.' };
   });
 }
 

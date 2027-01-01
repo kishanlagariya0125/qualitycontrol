@@ -68,6 +68,10 @@ async function runMigration() {
       }
     }
     console.log('✓ Migration executed successfully.');
+    const workflowSeeder = path.join(__dirname, 'seed-handbook-workflows.cjs');
+    if (fs.existsSync(workflowSeeder)) {
+      require('child_process').execFileSync(process.execPath, [workflowSeeder], { stdio: 'inherit' });
+    }
   } catch (err) {
     console.error('Migration failed:', err);
     process.exit(1);

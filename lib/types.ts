@@ -102,6 +102,7 @@ export interface InspectionChecklist {
   item_name: string;
   result: ChecklistResult | null;
   remarks: string | null;
+  method_code?: string | null;
   photo_url: string | null;
   reference_value: string | null;
   observed_value: string | null;
@@ -243,6 +244,10 @@ export interface TestDefinition {
   catalogue_rule_type?: string | null;
   catalogue_parameter_count?: number | null;
   catalogue_original_status?: string | null;
+  book_group_name?: string | null;
+  book_methods?: Array<{ code: string; name: string; source?: string }> | null;
+  book_parameters?: Array<{ code: string; name: string; inputType: string; referenceUnit?: string | null; required?: boolean; description?: string; options?: string[] }> | null;
+  book_report_template?: Record<string, unknown> | null;
   version_id?: string;
   version_no?: number;
 }
@@ -323,6 +328,7 @@ export interface LabTestRequest {
   laboratory: string | null;
   test_date: string | null;
   remarks: string | null;
+  method_code?: string | null;
   created_at: string;
   sample_code?: string;
   material_description?: string;
@@ -362,6 +368,9 @@ export interface LabReportEvaluation {
   results: Array<Record<string, unknown>>;
   remarks: string | null;
   evaluatedAt: string;
+  confidenceLevel?: string;
+  confidenceReason?: string | null;
+  correctionReason?: string | null;
 }
 
 export interface LabReportRequest extends LabTestRequest {
@@ -369,6 +378,9 @@ export interface LabReportRequest extends LabTestRequest {
   criteria: LabCriterion[];
   calculation: LabReportCalculation | null;
   evaluation: LabReportEvaluation | null;
+  book_group_name?: string | null;
+  book_methods?: Array<{ code: string; name: string; source?: string }> | null;
+  book_report_template?: Record<string, unknown> | null;
 }
 
 export type IssueSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
@@ -438,6 +450,13 @@ export interface Report {
   title: string;
   description: string | null;
   file_url: string | null;
+  calculation_file_url?: string | null;
+  signature_status?: string | null;
+  testing_officer_name?: string | null;
+  site_verifier_role?: string | null;
+  site_verifier_name?: string | null;
+  site_verifier_email?: string | null;
+  site_engineer_name?: string | null;
   generated_by: string | null;
   generated_at: string;
   created_at: string;
