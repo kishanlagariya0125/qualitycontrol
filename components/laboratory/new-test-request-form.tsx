@@ -28,6 +28,7 @@ export function NewTestRequestForm({ sites, visits, categories, materialTypes, d
   const [selectedDefinitionId, setSelectedDefinitionId] = useState('');
   const [selectedDefinitionIds, setSelectedDefinitionIds] = useState<string[]>([]);
   const [methodCodes, setMethodCodes] = useState<Record<string, string>>({});
+  const [testSearch, setTestSearch] = useState('');
   const router = useRouter();
   const [state, action, pending] = useActionState(
     async (_previous: Awaited<ReturnType<typeof createLabTestRequestAction>> | null, formData: FormData) => createLabTestRequestAction(formData),
@@ -38,8 +39,10 @@ export function NewTestRequestForm({ sites, visits, categories, materialTypes, d
   const types = useMemo(() => materialTypes.filter((type) => !selectedCategory || type.category_id === selectedCategory), [materialTypes, selectedCategory]);
   const tests = useMemo(() => {
     const category = categories.find((item) => item.id === selectedCategory);
-    return definitions.filter((definition) => !category || definition.material_family === category.code);
-  }, [categories, definitions, selectedCategory]);
+    const normalizedSearch = testSearch.trim().toLowerCase();
+    return definitions.filter((definition) => (!category || definition.material_family === category.code)
+      && (!normalizedSearch || `${definition.name} ${definition.book_group_name || ''} ${definition.material_family || ''}`.toLowerCase().includes(normalizedSearch)));
+  }, [categories, definitions, selectedCategory, testSearch]);
   const selectedDefinition = useMemo(() => definitions.find((definition) => definition.id === selectedDefinitionId), [definitions, selectedDefinitionId]);
   const selectedDefinitions = useMemo(() => definitions.filter((definition) => selectedDefinitionIds.includes(definition.id)), [definitions, selectedDefinitionIds]);
 
@@ -64,7 +67,7 @@ export function NewTestRequestForm({ sites, visits, categories, materialTypes, d
         <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-1"><Label htmlFor="siteId">Site *</Label><select id="siteId" name="siteId" required value={selectedSite} onChange={(event) => { setSelectedSite(event.target.value); setSelectedVisit(''); }} disabled={Boolean(initialSiteId)} className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="">Select site</option>{sites.map((site) => <option key={site.id} value={site.id}>{site.site_code} - {site.site_name}</option>)}</select>{initialSiteId && <input type="hidden" name="siteId" value={selectedSite} />}</div>
           <div className="space-y-1"><Label htmlFor="visitId">Linked visit</Label><select id="visitId" name="visitId" value={selectedVisit} onChange={(event) => setSelectedVisit(event.target.value)} disabled={Boolean(initialVisitId)} className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="">Not linked to a visit</option>{siteVisits.map((visit) => <option key={visit.id} value={visit.id}>Visit #{visit.visit_number} - {visit.visit_date}</option>)}</select>{initialVisitId && <input type="hidden" name="visitId" value={selectedVisit} />}</div>
-          <div className="space-y-1"><Label htmlFor="categoryId">Material category</Label><select id="categoryId" name="categoryId" value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)} className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="">Select category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
+          <div className="space-y-1"><Label htmlFor="categoryId">Material family / category</Label><select id="categoryId" name="categoryId" value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)} className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="">All material families</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select><p className="text-[11px] text-slate-500">Leave this as “All material families” to see every handbook test.</p></div>
           <div className="space-y-1"><Label htmlFor="materialTypeId">Material type</Label><select id="materialTypeId" name="materialTypeId" className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="">Select type</option>{types.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select></div>
           <div className="space-y-1 md:col-span-2"><Label htmlFor="materialDescription">Material description *</Label><Input id="materialDescription" name="materialDescription" required placeholder="e.g. Concrete cube sample from spillway slab" /></div>
           <div className="space-y-1"><Label htmlFor="gradeOrClass">Grade / class</Label><Input id="gradeOrClass" name="gradeOrClass" placeholder="Record only when supplied by project documents" /></div>
@@ -80,6 +83,13 @@ export function NewTestRequestForm({ sites, visits, categories, materialTypes, d
 
       <input type="hidden" name="testDefinitionIdsJson" value={JSON.stringify(selectedDefinitionIds.length ? selectedDefinitionIds : (selectedDefinitionId ? [selectedDefinitionId] : []))} />
       <input type="hidden" name="methodCodesJson" value={JSON.stringify(methodCodes)} />
+      <section className="space-y-3 rounded-lg border border-indigo-100 bg-indigo-50 p-3">
+        <h2 className="text-sm font-bold text-indigo-950">All handbook tests for this sample</h2>
+        <p className="text-xs text-indigo-800">The visit is overall. Use this searchable list to add multiple tests; create another sample under the same visit when the material is different.</p>
+        <Input value={testSearch} onChange={(event) => setTestSearch(event.target.value)} placeholder="Search sieve, cement, soil, concrete, bitumen..." className="bg-white" />
+        <div className="max-h-64 overflow-y-auto rounded border border-indigo-100 bg-white p-2"><div className="grid gap-2 sm:grid-cols-2">{tests.map((test) => <label key={test.id} className="flex items-start gap-2 rounded border border-slate-100 p-2 text-xs"><input type="checkbox" checked={selectedDefinitionIds.includes(test.id)} onChange={(event) => { if (event.target.checked) setSelectedDefinitionId(test.id); setSelectedDefinitionIds((current) => event.target.checked ? [...current.filter((id) => id !== test.id), test.id] : current.filter((id) => id !== test.id)); }} /><span><strong>{test.name}</strong><br /><span className="text-slate-500">{test.book_group_name || test.material_family}</span></span></label>)}</div></div>
+        <p className="text-xs font-semibold text-indigo-900">Selected tests: {selectedDefinitionIds.length}</p>
+      </section>
       <section className="space-y-3 rounded-lg border border-indigo-100 bg-indigo-50 p-3">
         <h2 className="text-sm font-bold text-indigo-950">Add more tests to this same sample</h2>
         <p className="text-xs text-indigo-800">The sample can contain multiple handbook tests and the visit report will combine them.</p>
