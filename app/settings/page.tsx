@@ -1,7 +1,7 @@
 import React from 'react';
 import { requireAuth } from '@/lib/auth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { User as UserIcon, Database, CheckSquare, Settings as SettingsIcon } from 'lucide-react';
+import { User as UserIcon, CheckSquare, Settings as SettingsIcon } from 'lucide-react';
 import { structureTypes } from '@/lib/validations';
 import { formatStructureType } from '@/lib/format';
 import { ChangePasswordForm } from '@/components/change-password-form';
@@ -65,29 +65,6 @@ export default async function SettingsPage() {
 
         <ChangePasswordForm />
 
-        {/* Database Architecture */}
-        <Card className="modernize-card">
-          <CardHeader className="pb-3 border-b border-[#EAEFF4]">
-            <CardTitle className="text-base font-bold text-[#2A3547] flex items-center gap-2">
-              <Database className="h-4 w-4 text-[#13DEB9]" /> PostgreSQL Database Architecture
-            </CardTitle>
-            <CardDescription className="text-xs text-[#5A6A85]">Standard pg driver connection without ORM abstraction</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-xs text-[#5A6A85] pt-4">
-            <div className="p-3.5 bg-[#F8FAFC] rounded-xl border border-[#EAEFF4] space-y-1">
-              <strong className="text-[#2A3547] block font-mono">DATABASE_URL String Format:</strong>
-              <code className="text-[11px] bg-[#111C2D] text-[#13DEB9] p-2 rounded-lg block font-mono">
-                DATABASE_URL=&quot;postgresql://user:password@host/database?sslmode=require&quot;
-              </code>
-            </div>
-            <div className="space-y-1 leading-relaxed">
-              <strong className="text-[#2A3547]">Seamless Cloud Neon PostgreSQL Switch:</strong>
-              <p className="text-[#5A6A85]">
-                To switch between Local PostgreSQL (pgAdmin) and Cloud Neon PostgreSQL, change only the <code className="bg-[#ECF2FF] text-[#5D87FF] px-1.5 py-0.5 rounded font-bold">DATABASE_URL</code> in your <code className="bg-[#ECF2FF] text-[#5D87FF] px-1.5 py-0.5 rounded font-bold">.env</code> file. No code changes required!
-              </p>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       <Card className="modernize-card">
